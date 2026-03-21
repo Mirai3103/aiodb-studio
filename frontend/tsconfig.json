@@ -1,0 +1,20 @@
+{
+  "files": [],
+  "references": [
+    {
+      "path": "./tsconfig.app.json",
+    },
+    {
+      "path": "./tsconfig.node.json",
+    },
+  ],
+  "compilerOptions": {
+    "baseUrl": ".",
+    "paths": {
+      "@/*": ["./src/*"],
+      "@wails/*": [
+        "./bindings/github.com/Mirai3103/aiodb-studio/internal/transport/wails",
+      ],
+    },
+  },
+}

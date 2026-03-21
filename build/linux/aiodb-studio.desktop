@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=aiodb-studio
+Exec=aiodb-studio
+Icon=aiodb-studio
+Categories=Development;
+Terminal=false
+Keywords=wails
+Version=1.0
+StartupNotify=false
