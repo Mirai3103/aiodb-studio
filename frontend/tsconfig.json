@@ -11,10 +11,7 @@
   "compilerOptions": {
     "baseUrl": ".",
     "paths": {
-      "@/*": ["./src/*"],
-      "@wails/*": [
-        "./bindings/github.com/Mirai3103/aiodb-studio/internal/transport/wails",
-      ],
+      "@/*": ["./src/*"]
     },
   },
 }

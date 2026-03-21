@@ -22,10 +22,6 @@ export default defineConfig({
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "./src"),
-      "@wails": path.resolve(
-        __dirname,
-        "./bindings/github.com/Mirai3103/aiodb-studio/internal/transport/wails",
-      ),
     },
   },
 });
