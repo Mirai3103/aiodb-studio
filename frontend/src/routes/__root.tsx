@@ -4,12 +4,13 @@ import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Toaster } from "@/components/ui/sonner";
 import { ThemeProvider } from "@/components/theme-provider";
+
 export const Route = createRootRoute({
   component: () => {
     return (
-      <ThemeProvider>
+      <ThemeProvider attribute="class" defaultTheme="dark" enableSystem={false}>
         <TooltipProvider>
-          <div className="app-shell">
+          <div className="min-h-dvh bg-background text-foreground">
             <Outlet />
           </div>
 

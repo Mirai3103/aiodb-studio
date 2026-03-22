@@ -5,11 +5,11 @@
 	"info": {
 		"0000": {
 			"ProductVersion": "0.1.0",
-			"CompanyName": "My Company",
-			"FileDescription": "A aiodb-studio application",
-			"LegalCopyright": "© 2026, My Company",
-			"ProductName": "My Product",
-			"Comments": "This is a comment"
+			"CompanyName": "aiodb",
+			"FileDescription": "Local-first desktop database client for developers.",
+			"LegalCopyright": "© 2026, aiodb",
+			"ProductName": "aiodb-studio",
+			"Comments": "Workspace shell for fast local database workflows."
 		}
 	}
 }

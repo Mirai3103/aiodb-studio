@@ -10,24 +10,24 @@
     <Installer
         Path="aiodb-studio"
         Arguments=""
-        InstallLocation="C:\Program Files\My Company\My Product">
+        InstallLocation="C:\Program Files\aiodb\aiodb-studio">
     </Installer>
     <PackageInformation
-        PackageName="My Product"
-        PackageDisplayName="My Product"
-        PublisherName="CN=My Company"
-        PublisherDisplayName="My Company"
+        PackageName="aiodb-studio"
+        PackageDisplayName="aiodb-studio"
+        PublisherName="CN=aiodb"
+        PublisherDisplayName="aiodb"
         Version="0.1.0.0"
-        PackageDescription="A aiodb-studio application">
+        PackageDescription="Local-first desktop database client for developers.">
         <Capabilities>
             <Capability Name="runFullTrust" />
             
         </Capabilities>
         <Applications>
             <Application
-                Id="com.example.aiodbstudio"
-                Description="A aiodb-studio application"
-                DisplayName="My Product"
+                Id="com.aiodb.studio"
+                Description="Local-first desktop database client for developers."
+                DisplayName="aiodb-studio"
                 ExecutableName="aiodb-studio"
                 EntryPoint="Windows.FullTrustApplication">
                 
@@ -41,9 +41,9 @@
         </Dependencies>
         <Properties>
             <Framework>false</Framework>
-            <DisplayName>My Product</DisplayName>
-            <PublisherDisplayName>My Company</PublisherDisplayName>
-            <Description>A aiodb-studio application</Description>
+            <DisplayName>aiodb-studio</DisplayName>
+            <PublisherDisplayName>aiodb</PublisherDisplayName>
+            <Description>Local-first desktop database client for developers.</Description>
             <Logo>Assets\AppIcon.png</Logo>
         </Properties>
     </PackageInformation>

@@ -1,0 +1,1656 @@
+diff --git a/_bmad-output/implementation-artifacts/1-1-productize-the-desktop-shell.md b/_bmad-output/implementation-artifacts/1-1-productize-the-desktop-shell.md
+index da5ac77..fc26236 100644
+--- a/_bmad-output/implementation-artifacts/1-1-productize-the-desktop-shell.md
++++ b/_bmad-output/implementation-artifacts/1-1-productize-the-desktop-shell.md
+@@ -1,6 +1,6 @@
+ # Story 1.1: Productize the Desktop Shell
+ 
+-Status: ready-for-dev
++Status: review
+ 
+ <!-- Note: Validation is optional. Run validate-create-story for quality check before dev-story. -->
+ 
+@@ -17,28 +17,28 @@ so that I can launch a branded, stable desktop app foundation on supported platf
+ 
+ ## Tasks / Subtasks
+ 
+-- [ ] Normalize starter module and binding paths (AC: 1)
+-  - [ ] Replace `module changeme` in `go.mod` with the final canonical module path for this repo.
+-  - [ ] Regenerate Wails bindings using the existing task flow; do not hand-edit `frontend/bindings/**`.
+-  - [ ] Remove or correct stale `@wails` alias assumptions in `frontend/vite.config.ts`, `frontend/tsconfig.json`, and `frontend/tsconfig.app.json` so they point only at real generated output.
+-- [ ] Remove demo runtime behavior and leave a product-safe application composition root (AC: 1, 2)
+-  - [ ] Remove `GreetService`, demo `time` event registration/emission, demo description text, and `Window 1` starter naming from `main.go` and related files.
+-  - [ ] Keep `main.go` as the composition root only; do not start implementing connection, query, schema, secret, or app-state domain logic in this story.
+-  - [ ] If a minimal exported service is needed to keep bindings generation valid, keep it product-safe and intentionally shaped for the future workspace shell.
+-- [ ] Productize desktop metadata and packaging defaults (AC: 1, 2)
+-  - [ ] Update `build/config.yml` info values to real aiodb-studio product metadata.
+-  - [ ] Run `wails3 task common:update:build-assets` after metadata changes so generated platform assets stay in sync.
+-  - [ ] Verify placeholder `My Company` / `My Product` values are removed from generated platform metadata artifacts used by Windows, Linux, macOS, and iOS packaging scaffolds.
+-- [ ] Replace demo frontend entrypoints with a workspace shell baseline (AC: 1, 2)
+-  - [ ] Create a primary workspace route at `/` instead of relying on the current demo-only routing setup.
+-  - [ ] Remove or repurpose the current demo route/content (`about.tsx`, demo copy) so the app opens directly into a workspace shell.
+-  - [ ] Use the existing provider stack in `frontend/src/routes/__root.tsx` and existing UI primitives to establish an IDE-style shell with a persistent sidebar region and main workspace region ready for connection setup.
+-- [ ] Verify the normalized shell end to end (AC: 1, 2)
+-  - [ ] Run bindings generation after backend export changes.
+-  - [ ] Run `go test ./...` and fix compile/test regressions introduced by normalization work.
+-  - [ ] Run frontend validation such as `bun run lint` and `bun run build`.
+-  - [ ] Smoke-test local startup via `task dev` or the equivalent Wails dev flow and confirm the shell launches without any cloud dependency.
+-  - [ ] Update docs or project context only if the normalized module/binding paths materially change the development rules.
++- [x] Normalize starter module and binding paths (AC: 1)
++  - [x] Replace `module changeme` in `go.mod` with the final canonical module path for this repo.
++  - [x] Regenerate Wails bindings using the existing task flow; do not hand-edit `frontend/bindings/**`.
++  - [x] Remove or correct stale `@wails` alias assumptions in `frontend/vite.config.ts`, `frontend/tsconfig.json`, and `frontend/tsconfig.app.json` so they point only at real generated output.
++- [x] Remove demo runtime behavior and leave a product-safe application composition root (AC: 1, 2)
++  - [x] Remove `GreetService`, demo `time` event registration/emission, demo description text, and `Window 1` starter naming from `main.go` and related files.
++  - [x] Keep `main.go` as the composition root only; do not start implementing connection, query, schema, secret, or app-state domain logic in this story.
++  - [x] If a minimal exported service is needed to keep bindings generation valid, keep it product-safe and intentionally shaped for the future workspace shell.
++- [x] Productize desktop metadata and packaging defaults (AC: 1, 2)
++  - [x] Update `build/config.yml` info values to real aiodb-studio product metadata.
++  - [x] Run `wails3 task common:update:build-assets` after metadata changes so generated platform assets stay in sync.
++  - [x] Verify placeholder `My Company` / `My Product` values are removed from generated platform metadata artifacts used by Windows, Linux, macOS, and iOS packaging scaffolds.
++- [x] Replace demo frontend entrypoints with a workspace shell baseline (AC: 1, 2)
++  - [x] Create a primary workspace route at `/` instead of relying on the current demo-only routing setup.
++  - [x] Remove or repurpose the current demo route/content (`about.tsx`, demo copy) so the app opens directly into a workspace shell.
++  - [x] Use the existing provider stack in `frontend/src/routes/__root.tsx` and existing UI primitives to establish an IDE-style shell with a persistent sidebar region and main workspace region ready for connection setup.
++- [x] Verify the normalized shell end to end (AC: 1, 2)
++  - [x] Run bindings generation after backend export changes.
++  - [x] Run `go test ./...` and fix compile/test regressions introduced by normalization work.
++  - [x] Run frontend validation such as `bun run lint` and `bun run build`.
++  - [x] Smoke-test local startup via `task dev` or the equivalent Wails dev flow and confirm the shell launches without any cloud dependency.
++  - [x] Update docs or project context only if the normalized module/binding paths materially change the development rules.
+ 
+ ## Dev Notes
+ 
+@@ -48,13 +48,13 @@ This is a foundation-normalization story, not a feature-delivery story. The goal
+ 
+ ### Current Repo Findings
+ 
+-- `go.mod` still uses `module changeme`.
+-- Generated bindings currently live under `frontend/bindings/changeme/`.
+-- `frontend/vite.config.ts`, `frontend/tsconfig.json`, and `frontend/tsconfig.app.json` point `@wails/*` at `./bindings/github.com/Mirai3103/aiodb-studio/internal/transport/wails`, which does not exist in this repo.
+-- `main.go` still registers and emits a demo `time` event, wires `GreetService`, uses demo description text, and creates a window titled `Window 1`.
+-- `greetservice.go` is a pure demo service and should not survive productization.
+-- The only file routes currently present are `frontend/src/routes/__root.tsx` and `frontend/src/routes/about.tsx`; there is no real `/` workspace route yet.
+-- Placeholder metadata still exists in `build/config.yml`, `build/windows/info.json`, `build/linux/desktop`, `build/darwin/Info*.plist`, `build/ios/Info*.plist`, and Windows packaging templates.
++- `go.mod` is normalized to `module github.com/Mirai3103/aiodb-studio`.
++- Generated bindings now live under `frontend/bindings/github.com/Mirai3103/aiodb-studio/`.
++- `frontend/vite.config.ts`, `frontend/tsconfig.json`, and `frontend/tsconfig.app.json` no longer contain stale `@wails/*` alias assumptions to non-existent paths.
++- `main.go` no longer emits demo `time` events and no longer wires `GreetService`; application composition now routes through product-safe app configuration helpers.
++- `greetservice.go` has been removed as part of demo runtime cleanup.
++- Primary route entry now opens directly at `/` with a workspace shell route (`frontend/src/routes/index.tsx`) instead of relying on `about.tsx`.
++- Product metadata in `build/config.yml` and generated platform metadata artifacts has been refreshed to `aiodb-studio` / `aiodb` values.
+ 
+ ### Technical Requirements
+ 
+@@ -135,7 +135,7 @@ This is a foundation-normalization story, not a feature-delivery story. The goal
+ 
+ ### Open Questions / Clarifications
+ 
+-- The final canonical Go module path is not derivable from repo metadata because there is currently no git remote configured. Choose the real permanent module path before regenerating bindings. Do not preserve `changeme`, and do not blindly reuse the stale `github.com/Mirai3103/aiodb-studio` alias target.
++- Resolved in this implementation: canonical module path is set to `github.com/Mirai3103/aiodb-studio`, and bindings were regenerated against that module path.
+ 
+ ### References
+ 
+@@ -165,16 +165,65 @@ This is a foundation-normalization story, not a feature-delivery story. The goal
+ 
+ GPT-5 Codex
+ 
++### Implementation Plan
++
++- Split the starter-heavy backend into a testable app configuration layer and a minimal workspace shell service.
++- Replace the demo route with a first real `/` workspace layout using the existing provider stack and UI primitives.
++- Regenerate bindings and build assets from the normalized app metadata, then validate with Go tests, frontend lint/build, and a Wails dev-mode smoke test.
++
+ ### Debug Log References
+ 
+ - Story generated from planning artifacts, project context, and live repository scan on 2026-03-21 22:06:50 +0700.
++- 2026-03-21 22:18 +0700: Added failing Go tests for productized app options, main window configuration, and shell service shape.
++- 2026-03-21 22:19 +0700: Replaced demo runtime/event wiring with `app_config.go`, `workspace_service.go`, and a composition-root-only `main.go`.
++- 2026-03-21 22:22 +0700: Replaced the demo frontend route with a product workspace shell and refreshed build metadata plus generated platform assets.
++- 2026-03-21 22:27 +0700: Verified Wails dev mode reached the running app and connected to the frontend dev server before graceful interrupt.
+ 
+ ### Completion Notes List
+ 
+-- Ultimate context engine analysis completed; story packaged for developer execution.
+-- Sprint status should mark Epic 1 as `in-progress` and Story 1.1 as `ready-for-dev`.
+-- One unresolved implementation input remains: the final canonical Go module path.
++- Verified that `go.mod` and frontend alias settings were already normalized to `github.com/Mirai3103/aiodb-studio`; no further module-path edit was required in implementation.
++- Added `WorkspaceService` plus `WorkspaceShellInfo` to keep bindings generation product-safe while keeping domain work out of Story 1.1.
++- Removed demo `time` event behavior, deleted `greetservice.go`, and reduced `main.go` to the application composition root.
++- Replaced the `about.tsx` starter route with a `/` workspace shell that opens directly into a persistent sidebar + main region layout.
++- Updated `build/config.yml`, regenerated build assets, and patched remaining Windows MSIX metadata placeholders to match the productized metadata.
++- Validation passed with `go test ./...`, `bun run lint`, `bun run build`, `wails3 generate bindings -ts`, `wails3 task common:update:build-assets`, and a successful `wails3 dev -config ./build/config.yml -port 9245` startup check.
+ 
+ ### File List
+ 
+ - `_bmad-output/implementation-artifacts/1-1-productize-the-desktop-shell.md`
++- `_bmad-output/implementation-artifacts/sprint-status.yaml`
++- `app_config.go`
++- `workspace_service.go`
++- `main.go`
++- `main_test.go`
++- `greetservice.go` (deleted)
++- `frontend/src/routes/__root.tsx`
++- `frontend/src/routes/index.tsx`
++- `frontend/src/routes/about.tsx` (deleted)
++- `frontend/src/index.css`
++- `frontend/bindings/github.com/Mirai3103/aiodb-studio/greetservice.js` (deleted)
++- `frontend/bindings/github.com/Mirai3103/aiodb-studio/index.js`
++- `frontend/bindings/github.com/Mirai3103/aiodb-studio/models.js`
++- `frontend/bindings/github.com/Mirai3103/aiodb-studio/workspaceservice.js`
++- `frontend/bindings/github.com/wailsapp/wails/v3/internal/eventcreate.js`
++- `frontend/bindings/github.com/wailsapp/wails/v3/internal/eventdata.d.ts`
++- `build/config.yml`
++- `build/darwin/Info.dev.plist`
++- `build/darwin/Info.plist`
++- `build/ios/Info.dev.plist`
++- `build/ios/Info.plist`
++- `build/ios/LaunchScreen.storyboard`
++- `build/ios/build.sh`
++- `build/ios/entitlements.plist`
++- `build/ios/project.pbxproj`
++- `build/linux/desktop`
++- `build/linux/nfpm/nfpm.yaml`
++- `build/windows/info.json`
++- `build/windows/msix/app_manifest.xml`
++- `build/windows/msix/template.xml`
++- `build/windows/nsis/wails_tools.nsh`
++- `build/windows/wails.exe.manifest`
++
++## Change Log
++
++- 2026-03-21: Productized the desktop shell, regenerated bindings/build assets, and validated local startup through the Wails dev flow.
+diff --git a/_bmad-output/implementation-artifacts/sprint-status.yaml b/_bmad-output/implementation-artifacts/sprint-status.yaml
+index faa4c0d..0d3f27e 100644
+--- a/_bmad-output/implementation-artifacts/sprint-status.yaml
++++ b/_bmad-output/implementation-artifacts/sprint-status.yaml
+@@ -1,5 +1,5 @@
+ # generated: 2026-03-21 22:02:23 +0700
+-# last_updated: 2026-03-21 22:06:50 +0700
++# last_updated: 2026-03-21 22:31:24 +0700
+ # project: aiodb-studio
+ # project_key: NOKEY
+ # tracking_system: file-system
+@@ -35,7 +35,7 @@
+ # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
+ 
+ generated: 2026-03-21 22:02:23 +0700
+-last_updated: 2026-03-21 22:06:50 +0700
++last_updated: 2026-03-21 22:31:24 +0700
+ project: aiodb-studio
+ project_key: NOKEY
+ tracking_system: file-system
+@@ -43,7 +43,7 @@ story_location: "{project-root}/_bmad-output/implementation-artifacts"
+ 
+ development_status:
+   epic-1: in-progress
+-  1-1-productize-the-desktop-shell: ready-for-dev
++  1-1-productize-the-desktop-shell: review
+   1-2-persist-secure-connection-definitions: backlog
+   1-3-create-new-database-connections: backlog
+   1-4-edit-existing-database-connections: backlog
+diff --git a/build/config.yml b/build/config.yml
+index 03cbfa9..5b9fd83 100644
+--- a/build/config.yml
++++ b/build/config.yml
+@@ -5,13 +5,13 @@ version: '3'
+ 
+ # This information is used to generate the build assets.
+ info:
+-  companyName: "My Company" # The name of the company
+-  productName: "My Product" # The name of the application
+-  productIdentifier: "com.mycompany.myproduct" # The unique product identifier
+-  description: "A program that does X" # The application description
+-  copyright: "(c) 2025, My Company" # Copyright text
+-  comments: "Some Product Comments" # Comments
+-  version: "0.0.1" # The application version
++  companyName: "aiodb" # The name of the company
++  productName: "aiodb-studio" # The name of the application
++  productIdentifier: "com.aiodb.studio" # The unique product identifier
++  description: "Local-first desktop database client for developers." # The application description
++  copyright: "© 2026, aiodb" # Copyright text
++  comments: "Workspace shell for fast local database workflows." # Comments
++  version: "0.1.0" # The application version
+   # cfBundleIconName: "appicon" # The macOS icon name in Assets.car icon bundles (optional)
+   #                               # Should match the name of your .icon file without the extension
+   #                               # If not set and Assets.car exists, defaults to "appicon"
+@@ -75,4 +75,4 @@ fileAssociations:
+ 
+ # Other data
+ other:
+-  - name: My Other Data
+\ No newline at end of file
++  - name: aiodb-studio
+diff --git a/build/darwin/Info.dev.plist b/build/darwin/Info.dev.plist
+index 6e39aa2..9e2838d 100644
+--- a/build/darwin/Info.dev.plist
++++ b/build/darwin/Info.dev.plist
+@@ -1,34 +1,35 @@
++<?xml version="1.0" encoding="UTF-8"?>
+ <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+ <plist version="1.0">
+-    <dict>
+-        <key>CFBundlePackageType</key>
+-            <string>APPL</string>
+-        <key>CFBundleName</key>
+-            <string>My Product</string>
+-        <key>CFBundleExecutable</key>
+-            <string>aiodb-studio</string>
+-        <key>CFBundleIdentifier</key>
+-            <string>com.example.aiodbstudio</string>
+-        <key>CFBundleVersion</key>
+-            <string>0.1.0</string>
+-        <key>CFBundleGetInfoString</key>
+-            <string>This is a comment</string>
+-        <key>CFBundleShortVersionString</key>
+-            <string>0.1.0</string>
+-        <key>CFBundleIconFile</key>
+-            <string>icons</string>
+-        <key>CFBundleIconName</key>
+-            <string>appicon</string>
+-        <key>LSMinimumSystemVersion</key>
+-            <string>10.15.0</string>
+-        <key>NSHighResolutionCapable</key>
+-            <string>true</string>
+-        <key>NSHumanReadableCopyright</key>
+-            <string>© 2026, My Company</string>
+-        <key>NSAppTransportSecurity</key>
+-        <dict>
+-            <key>NSAllowsLocalNetworking</key>
+-            <true/>
+-        </dict>
+-    </dict>
++	<dict>
++		<key>CFBundleExecutable</key>
++		<string>aiodb-studio</string>
++		<key>CFBundleGetInfoString</key>
++		<string>Workspace shell for fast local database workflows.</string>
++		<key>CFBundleIconFile</key>
++		<string>icons</string>
++		<key>CFBundleIconName</key>
++		<string>appicon</string>
++		<key>CFBundleIdentifier</key>
++		<string>com.aiodb.studio</string>
++		<key>CFBundleName</key>
++		<string>aiodb-studio</string>
++		<key>CFBundlePackageType</key>
++		<string>APPL</string>
++		<key>CFBundleShortVersionString</key>
++		<string>0.1.0</string>
++		<key>CFBundleVersion</key>
++		<string>0.1.0</string>
++		<key>LSMinimumSystemVersion</key>
++		<string>10.15.0</string>
++		<key>NSAppTransportSecurity</key>
++		<dict>
++			<key>NSAllowsLocalNetworking</key>
++			<true/>
++		</dict>
++		<key>NSHighResolutionCapable</key>
++		<string>true</string>
++		<key>NSHumanReadableCopyright</key>
++		<string>© 2026, aiodb</string>
++	</dict>
+ </plist>
+\ No newline at end of file
+diff --git a/build/darwin/Info.plist b/build/darwin/Info.plist
+index 07317fa..f30a26e 100644
+--- a/build/darwin/Info.plist
++++ b/build/darwin/Info.plist
+@@ -1,29 +1,30 @@
++<?xml version="1.0" encoding="UTF-8"?>
+ <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+ <plist version="1.0">
+-    <dict>
+-        <key>CFBundlePackageType</key>
+-            <string>APPL</string>
+-        <key>CFBundleName</key>
+-            <string>My Product</string>
+-        <key>CFBundleExecutable</key>
+-            <string>aiodb-studio</string>
+-        <key>CFBundleIdentifier</key>
+-            <string>com.example.aiodbstudio</string>
+-        <key>CFBundleVersion</key>
+-            <string>0.1.0</string>
+-        <key>CFBundleGetInfoString</key>
+-            <string>This is a comment</string>
+-        <key>CFBundleShortVersionString</key>
+-            <string>0.1.0</string>
+-        <key>CFBundleIconFile</key>
+-            <string>icons</string>
+-        <key>CFBundleIconName</key>
+-            <string>appicon</string>
+-        <key>LSMinimumSystemVersion</key>
+-            <string>10.15.0</string>
+-        <key>NSHighResolutionCapable</key>
+-            <string>true</string>
+-        <key>NSHumanReadableCopyright</key>
+-            <string>© 2026, My Company</string>
+-    </dict>
++	<dict>
++		<key>CFBundleExecutable</key>
++		<string>aiodb-studio</string>
++		<key>CFBundleGetInfoString</key>
++		<string>Workspace shell for fast local database workflows.</string>
++		<key>CFBundleIconFile</key>
++		<string>icons</string>
++		<key>CFBundleIconName</key>
++		<string>appicon</string>
++		<key>CFBundleIdentifier</key>
++		<string>com.aiodb.studio</string>
++		<key>CFBundleName</key>
++		<string>aiodb-studio</string>
++		<key>CFBundlePackageType</key>
++		<string>APPL</string>
++		<key>CFBundleShortVersionString</key>
++		<string>0.1.0</string>
++		<key>CFBundleVersion</key>
++		<string>0.1.0</string>
++		<key>LSMinimumSystemVersion</key>
++		<string>10.15.0</string>
++		<key>NSHighResolutionCapable</key>
++		<string>true</string>
++		<key>NSHumanReadableCopyright</key>
++		<string>© 2026, aiodb</string>
++	</dict>
+ </plist>
+\ No newline at end of file
+diff --git a/build/ios/Info.dev.plist b/build/ios/Info.dev.plist
+index c4dab1d..55e8fad 100644
+--- a/build/ios/Info.dev.plist
++++ b/build/ios/Info.dev.plist
+@@ -1,62 +1,57 @@
+ <?xml version="1.0" encoding="UTF-8"?>
+ <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+ <plist version="1.0">
+-<dict>
+-    <key>CFBundleExecutable</key>
+-    <string>aiodb-studio</string>
+-    <key>CFBundleIdentifier</key>
+-    <string>com.example.aiodbstudio.dev</string>
+-    <key>CFBundleName</key>
+-    <string>My Product (Dev)</string>
+-    <key>CFBundleDisplayName</key>
+-    <string>My Product (Dev)</string>
+-    <key>CFBundlePackageType</key>
+-    <string>APPL</string>
+-    <key>CFBundleShortVersionString</key>
+-    <string>0.1.0-dev</string>
+-    <key>CFBundleVersion</key>
+-    <string>0.1.0</string>
+-    <key>LSRequiresIPhoneOS</key>
+-    <true/>
+-    <key>MinimumOSVersion</key>
+-    <string>15.0</string>
+-    <key>UILaunchStoryboardName</key>
+-    <string>LaunchScreen</string>
+-    <key>UIRequiredDeviceCapabilities</key>
+-    <array>
+-        <string>armv7</string>
+-        <string>arm64</string>
+-    </array>
+-    <key>UISupportedInterfaceOrientations</key>
+-    <array>
+-        <string>UIInterfaceOrientationPortrait</string>
+-        <string>UIInterfaceOrientationLandscapeLeft</string>
+-        <string>UIInterfaceOrientationLandscapeRight</string>
+-    </array>
+-    <key>UISupportedInterfaceOrientations~ipad</key>
+-    <array>
+-        <string>UIInterfaceOrientationPortrait</string>
+-        <string>UIInterfaceOrientationPortraitUpsideDown</string>
+-        <string>UIInterfaceOrientationLandscapeLeft</string>
+-        <string>UIInterfaceOrientationLandscapeRight</string>
+-    </array>
+-    <key>NSAppTransportSecurity</key>
+-    <dict>
+-        <key>NSAllowsArbitraryLoads</key>
+-        <true/>
+-        <key>NSAllowsLocalNetworking</key>
+-        <true/>
+-    </dict>
+-    <!-- Development mode enabled -->
+-    <key>WailsDevelopmentMode</key>
+-    <true/>
+-    
+-    <key>NSHumanReadableCopyright</key>
+-    <string>© 2026, My Company</string>
+-    
+-    
+-    <key>CFBundleGetInfoString</key>
+-    <string>This is a comment</string>
+-    
+-</dict>
++	<dict>
++		<key>CFBundleDisplayName</key>
++		<string>aiodb-studio (Dev)</string>
++		<key>CFBundleExecutable</key>
++		<string>aiodb-studio</string>
++		<key>CFBundleGetInfoString</key>
++		<string>Workspace shell for fast local database workflows.</string>
++		<key>CFBundleIdentifier</key>
++		<string>com.aiodb.studio.dev</string>
++		<key>CFBundleName</key>
++		<string>aiodb-studio (Dev)</string>
++		<key>CFBundlePackageType</key>
++		<string>APPL</string>
++		<key>CFBundleShortVersionString</key>
++		<string>0.1.0-dev</string>
++		<key>CFBundleVersion</key>
++		<string>0.1.0</string>
++		<key>LSRequiresIPhoneOS</key>
++		<true/>
++		<key>MinimumOSVersion</key>
++		<string>15.0</string>
++		<key>NSAppTransportSecurity</key>
++		<dict>
++			<key>NSAllowsArbitraryLoads</key>
++			<true/>
++			<key>NSAllowsLocalNetworking</key>
++			<true/>
++		</dict>
++		<key>NSHumanReadableCopyright</key>
++		<string>© 2026, aiodb</string>
++		<key>UILaunchStoryboardName</key>
++		<string>LaunchScreen</string>
++		<key>UIRequiredDeviceCapabilities</key>
++		<array>
++			<string>armv7</string>
++			<string>arm64</string>
++		</array>
++		<key>UISupportedInterfaceOrientations</key>
++		<array>
++			<string>UIInterfaceOrientationPortrait</string>
++			<string>UIInterfaceOrientationLandscapeLeft</string>
++			<string>UIInterfaceOrientationLandscapeRight</string>
++		</array>
++		<key>UISupportedInterfaceOrientations~ipad</key>
++		<array>
++			<string>UIInterfaceOrientationPortrait</string>
++			<string>UIInterfaceOrientationPortraitUpsideDown</string>
++			<string>UIInterfaceOrientationLandscapeLeft</string>
++			<string>UIInterfaceOrientationLandscapeRight</string>
++		</array>
++		<key>WailsDevelopmentMode</key>
++		<true/>
++	</dict>
+ </plist>
+\ No newline at end of file
+diff --git a/build/ios/Info.plist b/build/ios/Info.plist
+index ff16345..59b10fb 100644
+--- a/build/ios/Info.plist
++++ b/build/ios/Info.plist
+@@ -1,59 +1,55 @@
+ <?xml version="1.0" encoding="UTF-8"?>
+ <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+ <plist version="1.0">
+-<dict>
+-    <key>CFBundleExecutable</key>
+-    <string>aiodb-studio</string>
+-    <key>CFBundleIdentifier</key>
+-    <string>com.example.aiodbstudio</string>
+-    <key>CFBundleName</key>
+-    <string>My Product</string>
+-    <key>CFBundleDisplayName</key>
+-    <string>My Product</string>
+-    <key>CFBundlePackageType</key>
+-    <string>APPL</string>
+-    <key>CFBundleShortVersionString</key>
+-    <string>0.1.0</string>
+-    <key>CFBundleVersion</key>
+-    <string>0.1.0</string>
+-    <key>LSRequiresIPhoneOS</key>
+-    <true/>
+-    <key>MinimumOSVersion</key>
+-    <string>15.0</string>
+-    <key>UILaunchStoryboardName</key>
+-    <string>LaunchScreen</string>
+-    <key>UIRequiredDeviceCapabilities</key>
+-    <array>
+-        <string>armv7</string>
+-        <string>arm64</string>
+-    </array>
+-    <key>UISupportedInterfaceOrientations</key>
+-    <array>
+-        <string>UIInterfaceOrientationPortrait</string>
+-        <string>UIInterfaceOrientationLandscapeLeft</string>
+-        <string>UIInterfaceOrientationLandscapeRight</string>
+-    </array>
+-    <key>UISupportedInterfaceOrientations~ipad</key>
+-    <array>
+-        <string>UIInterfaceOrientationPortrait</string>
+-        <string>UIInterfaceOrientationPortraitUpsideDown</string>
+-        <string>UIInterfaceOrientationLandscapeLeft</string>
+-        <string>UIInterfaceOrientationLandscapeRight</string>
+-    </array>
+-    <key>NSAppTransportSecurity</key>
+-    <dict>
+-        <key>NSAllowsArbitraryLoads</key>
+-        <false/>
+-        <key>NSAllowsLocalNetworking</key>
+-        <true/>
+-    </dict>
+-    
+-    <key>NSHumanReadableCopyright</key>
+-    <string>© 2026, My Company</string>
+-    
+-    
+-    <key>CFBundleGetInfoString</key>
+-    <string>This is a comment</string>
+-    
+-</dict>
++	<dict>
++		<key>CFBundleDisplayName</key>
++		<string>aiodb-studio</string>
++		<key>CFBundleExecutable</key>
++		<string>aiodb-studio</string>
++		<key>CFBundleGetInfoString</key>
++		<string>Workspace shell for fast local database workflows.</string>
++		<key>CFBundleIdentifier</key>
++		<string>com.aiodb.studio</string>
++		<key>CFBundleName</key>
++		<string>aiodb-studio</string>
++		<key>CFBundlePackageType</key>
++		<string>APPL</string>
++		<key>CFBundleShortVersionString</key>
++		<string>0.1.0</string>
++		<key>CFBundleVersion</key>
++		<string>0.1.0</string>
++		<key>LSRequiresIPhoneOS</key>
++		<true/>
++		<key>MinimumOSVersion</key>
++		<string>15.0</string>
++		<key>NSAppTransportSecurity</key>
++		<dict>
++			<key>NSAllowsArbitraryLoads</key>
++			<false/>
++			<key>NSAllowsLocalNetworking</key>
++			<true/>
++		</dict>
++		<key>NSHumanReadableCopyright</key>
++		<string>© 2026, aiodb</string>
++		<key>UILaunchStoryboardName</key>
++		<string>LaunchScreen</string>
++		<key>UIRequiredDeviceCapabilities</key>
++		<array>
++			<string>armv7</string>
++			<string>arm64</string>
++		</array>
++		<key>UISupportedInterfaceOrientations</key>
++		<array>
++			<string>UIInterfaceOrientationPortrait</string>
++			<string>UIInterfaceOrientationLandscapeLeft</string>
++			<string>UIInterfaceOrientationLandscapeRight</string>
++		</array>
++		<key>UISupportedInterfaceOrientations~ipad</key>
++		<array>
++			<string>UIInterfaceOrientationPortrait</string>
++			<string>UIInterfaceOrientationPortraitUpsideDown</string>
++			<string>UIInterfaceOrientationLandscapeLeft</string>
++			<string>UIInterfaceOrientationLandscapeRight</string>
++		</array>
++	</dict>
+ </plist>
+\ No newline at end of file
+diff --git a/build/ios/LaunchScreen.storyboard b/build/ios/LaunchScreen.storyboard
+index fc118b4..57a3e6b 100644
+--- a/build/ios/LaunchScreen.storyboard
++++ b/build/ios/LaunchScreen.storyboard
+@@ -16,14 +16,14 @@
+                         <rect key="frame" x="0.0" y="0.0" width="393" height="852"/>
+                         <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
+                         <subviews>
+-                            <label opaque="NO" clipsSubviews="YES" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" text="My Product" textAlignment="center" lineBreakMode="middleTruncation" baselineAdjustment="alignBaselines" minimumFontSize="18" translatesAutoresizingMaskIntoConstraints="NO" id="GJd-Yh-RWb">
++                            <label opaque="NO" clipsSubviews="YES" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" text="aiodb-studio" textAlignment="center" lineBreakMode="middleTruncation" baselineAdjustment="alignBaselines" minimumFontSize="18" translatesAutoresizingMaskIntoConstraints="NO" id="GJd-Yh-RWb">
+                                 <rect key="frame" x="0.0" y="397" width="393" height="43"/>
+                                 <fontDescription key="fontDescription" type="boldSystem" pointSize="36"/>
+                                 <nil key="textColor"/>
+                                 <nil key="highlightedColor"/>
+                             </label>
+                             
+-                            <label opaque="NO" clipsSubviews="YES" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" text="A aiodb-studio application" textAlignment="center" lineBreakMode="tailTruncation" baselineAdjustment="alignBaselines" minimumFontSize="9" translatesAutoresizingMaskIntoConstraints="NO" id="MN2-I3-ftu">
++                            <label opaque="NO" clipsSubviews="YES" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" text="Local-first desktop database client for developers." textAlignment="center" lineBreakMode="tailTruncation" baselineAdjustment="alignBaselines" minimumFontSize="9" translatesAutoresizingMaskIntoConstraints="NO" id="MN2-I3-ftu">
+                                 <rect key="frame" x="0.0" y="448" width="393" height="21"/>
+                                 <fontDescription key="fontDescription" type="system" pointSize="17"/>
+                                 <nil key="textColor"/>
+diff --git a/build/ios/build.sh b/build/ios/build.sh
+index 16c9bcc..d689352 100644
+--- a/build/ios/build.sh
++++ b/build/ios/build.sh
+@@ -3,7 +3,7 @@ set -e
+ 
+ # Build configuration
+ APP_NAME="aiodb-studio"
+-BUNDLE_ID="com.example.aiodbstudio"
++BUNDLE_ID="com.aiodb.studio"
+ VERSION="0.1.0"
+ BUILD_NUMBER="0.1.0"
+ BUILD_DIR="build/ios"
+diff --git a/build/ios/entitlements.plist b/build/ios/entitlements.plist
+index cc5d958..acec2a2 100644
+--- a/build/ios/entitlements.plist
++++ b/build/ios/entitlements.plist
+@@ -1,21 +1,14 @@
+ <?xml version="1.0" encoding="UTF-8"?>
+ <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+ <plist version="1.0">
+-<dict>
+-    <!-- Development entitlements -->
+-    <key>get-task-allow</key>
+-    <true/>
+-
+-    <!-- App Sandbox -->
+-    <key>com.apple.security.app-sandbox</key>
+-    <true/>
+-
+-    <!-- Network access -->
+-    <key>com.apple.security.network.client</key>
+-    <true/>
+-
+-    <!-- File access (read-only) -->
+-    <key>com.apple.security.files.user-selected.read-only</key>
+-    <true/>
+-</dict>
++	<dict>
++		<key>com.apple.security.app-sandbox</key>
++		<true/>
++		<key>com.apple.security.files.user-selected.read-only</key>
++		<true/>
++		<key>com.apple.security.network.client</key>
++		<true/>
++		<key>get-task-allow</key>
++		<true/>
++	</dict>
+ </plist>
+\ No newline at end of file
+diff --git a/build/ios/project.pbxproj b/build/ios/project.pbxproj
+index a836f5b..1a2ea7d 100644
+--- a/build/ios/project.pbxproj
++++ b/build/ios/project.pbxproj
+@@ -13,20 +13,20 @@
+ 		C0DEBEEF00000000000000F4 /* Security.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = C0DEBEEF0000000000000104 /* Security.framework */; };
+ 		C0DEBEEF00000000000000F5 /* CoreFoundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = C0DEBEEF0000000000000105 /* CoreFoundation.framework */; };
+ 		C0DEBEEF00000000000000F6 /* libresolv.tbd in Frameworks */ = {isa = PBXBuildFile; fileRef = C0DEBEEF0000000000000106 /* libresolv.tbd */; };
+-		C0DEBEEF00000000000000F7 /* My Product.a in Frameworks */ = {isa = PBXBuildFile; fileRef = C0DEBEEF0000000000000107 /* My Product.a */; };
++		C0DEBEEF00000000000000F7 /* aiodb-studio.a in Frameworks */ = {isa = PBXBuildFile; fileRef = C0DEBEEF0000000000000107 /* aiodb-studio.a */; };
+ /* End PBXBuildFile section */
+ 
+ /* Begin PBXFileReference section */
+ 		C0DEBEEF0000000000000002 /* main.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = main.m; sourceTree = "<group>"; };
+ 		C0DEBEEF0000000000000003 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+-		C0DEBEEF0000000000000004 /* My Product.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "My Product.app"; sourceTree = BUILT_PRODUCTS_DIR; };
++		C0DEBEEF0000000000000004 /* aiodb-studio.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "aiodb-studio.app"; sourceTree = BUILT_PRODUCTS_DIR; };
+ 		C0DEBEEF0000000000000101 /* UIKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = UIKit.framework; path = System/Library/Frameworks/UIKit.framework; sourceTree = SDKROOT; };
+ 		C0DEBEEF0000000000000102 /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = System/Library/Frameworks/Foundation.framework; sourceTree = SDKROOT; };
+ 		C0DEBEEF0000000000000103 /* WebKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WebKit.framework; path = System/Library/Frameworks/WebKit.framework; sourceTree = SDKROOT; };
+ 		C0DEBEEF0000000000000104 /* Security.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Security.framework; path = System/Library/Frameworks/Security.framework; sourceTree = SDKROOT; };
+ 		C0DEBEEF0000000000000105 /* CoreFoundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CoreFoundation.framework; path = System/Library/Frameworks/CoreFoundation.framework; sourceTree = SDKROOT; };
+ 		C0DEBEEF0000000000000106 /* libresolv.tbd */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.text-based-dylib-definition; name = libresolv.tbd; path = usr/lib/libresolv.tbd; sourceTree = SDKROOT; };
+-		C0DEBEEF0000000000000107 /* My Product.a */ = {isa = PBXFileReference; lastKnownFileType = archive.ar; name = "My Product.a"; path = ../../../bin/My Product.a; sourceTree = SOURCE_ROOT; };
++		C0DEBEEF0000000000000107 /* aiodb-studio.a */ = {isa = PBXFileReference; lastKnownFileType = archive.ar; name = "aiodb-studio.a"; path = ../../../bin/aiodb-studio.a; sourceTree = SOURCE_ROOT; };
+ /* End PBXFileReference section */
+ 
+ /* Begin PBXGroup section */
+@@ -42,7 +42,7 @@
+ 		C0DEBEEF0000000000000020 /* Products */ = {
+ 			isa = PBXGroup;
+ 			children = (
+-				C0DEBEEF0000000000000004 /* My Product.app */,
++				C0DEBEEF0000000000000004 /* aiodb-studio.app */,
+ 			);
+ 			name = Products;
+ 			sourceTree = "<group>";
+@@ -65,7 +65,7 @@
+ 				C0DEBEEF0000000000000104 /* Security.framework */,
+ 				C0DEBEEF0000000000000105 /* CoreFoundation.framework */,
+ 				C0DEBEEF0000000000000106 /* libresolv.tbd */,
+-				C0DEBEEF0000000000000107 /* My Product.a */,
++				C0DEBEEF0000000000000107 /* aiodb-studio.a */,
+ 			);
+ 			name = Frameworks;
+ 			sourceTree = "<group>";
+@@ -73,9 +73,9 @@
+ /* End PBXGroup section */
+ 
+ /* Begin PBXNativeTarget section */
+-		C0DEBEEF0000000000000040 /* My Product */ = {
++		C0DEBEEF0000000000000040 /* aiodb-studio */ = {
+ 			isa = PBXNativeTarget;
+-			buildConfigurationList = C0DEBEEF0000000000000070 /* Build configuration list for PBXNativeTarget "My Product" */;
++			buildConfigurationList = C0DEBEEF0000000000000070 /* Build configuration list for PBXNativeTarget "aiodb-studio" */;
+ 			buildPhases = (
+ 				C0DEBEEF0000000000000055 /* Prebuild: Wails Go Archive */,
+ 				C0DEBEEF0000000000000050 /* Sources */,
+@@ -85,9 +85,9 @@
+ 			);
+ 			dependencies = (
+ 			);
+-			name = "My Product";
+-			productName = "My Product";
+-			productReference = C0DEBEEF0000000000000004 /* My Product.app */;
++			name = "aiodb-studio";
++			productName = "aiodb-studio";
++			productReference = C0DEBEEF0000000000000004 /* aiodb-studio.app */;
+ 			productType = "com.apple.product-type.application";
+ 		};
+ /* End PBXNativeTarget section */
+@@ -97,7 +97,7 @@
+ 			isa = PBXProject;
+ 			attributes = {
+ 				LastUpgradeCheck = 1500;
+-				ORGANIZATIONNAME = "My Company";
++				ORGANIZATIONNAME = "aiodb";
+ 				TargetAttributes = {
+ 					C0DEBEEF0000000000000040 = {
+ 						CreatedOnToolsVersion = 15.0;
+@@ -116,7 +116,7 @@
+ 			projectDirPath = "";
+ 			projectRoot = "";
+ 			targets = (
+-				C0DEBEEF0000000000000040 /* My Product */,
++				C0DEBEEF0000000000000040 /* aiodb-studio */,
+ 			);
+ 		};
+ /* End PBXProject section */
+@@ -126,7 +126,7 @@
+ 			isa = PBXFrameworksBuildPhase;
+ 			buildActionMask = 2147483647;
+ 			files = (
+-				C0DEBEEF00000000000000F7 /* My Product.a in Frameworks */,
++				C0DEBEEF00000000000000F7 /* aiodb-studio.a in Frameworks */,
+ 				C0DEBEEF00000000000000F1 /* UIKit.framework in Frameworks */,
+ 				C0DEBEEF00000000000000F2 /* Foundation.framework in Frameworks */,
+ 				C0DEBEEF00000000000000F3 /* WebKit.framework in Frameworks */,
+@@ -155,7 +155,7 @@
+ 			);
+ 			runOnlyForDeploymentPostprocessing = 0;
+ 			shellPath = /bin/sh;
+-			shellScript = "set -e\nAPP_ROOT=\"${PROJECT_DIR}/../../..\"\nSDK_PATH=$(xcrun --sdk iphonesimulator --show-sdk-path)\nexport GOOS=ios\nexport GOARCH=arm64\nexport CGO_ENABLED=1\nexport CGO_CFLAGS=\"-isysroot ${SDK_PATH} -target arm64-apple-ios15.0-simulator -mios-simulator-version-min=15.0\"\nexport CGO_LDFLAGS=\"-isysroot ${SDK_PATH} -target arm64-apple-ios15.0-simulator\"\ncd \"${APP_ROOT}\"\n# Ensure overlay exists\nif [ ! -f build/ios/xcode/overlay.json ]; then\n  wails3 ios overlay:gen -out build/ios/xcode/overlay.json -config build/config.yml || true\nfi\n# Build Go c-archive if missing or older than sources\nif [ ! -f bin/My Product.a ]; then\n  echo \"Building Go c-archive...\"\n  go build -buildmode=c-archive -overlay build/ios/xcode/overlay.json -o bin/My Product.a\nfi\n";
++			shellScript = "set -e\nAPP_ROOT=\"${PROJECT_DIR}/../../..\"\nSDK_PATH=$(xcrun --sdk iphonesimulator --show-sdk-path)\nexport GOOS=ios\nexport GOARCH=arm64\nexport CGO_ENABLED=1\nexport CGO_CFLAGS=\"-isysroot ${SDK_PATH} -target arm64-apple-ios15.0-simulator -mios-simulator-version-min=15.0\"\nexport CGO_LDFLAGS=\"-isysroot ${SDK_PATH} -target arm64-apple-ios15.0-simulator\"\ncd \"${APP_ROOT}\"\n# Ensure overlay exists\nif [ ! -f build/ios/xcode/overlay.json ]; then\n  wails3 ios overlay:gen -out build/ios/xcode/overlay.json -config build/config.yml || true\nfi\n# Build Go c-archive if missing or older than sources\nif [ ! -f bin/aiodb-studio.a ]; then\n  echo \"Building Go c-archive...\"\n  go build -buildmode=c-archive -overlay build/ios/xcode/overlay.json -o bin/aiodb-studio.a\nfi\n";
+ 		};
+ /* End PBXShellScriptBuildPhase section */
+ 
+@@ -176,8 +176,8 @@
+ 			buildSettings = {
+ 				INFOPLIST_FILE = main/Info.plist;
+ 				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+-				PRODUCT_BUNDLE_IDENTIFIER = "com.example.aiodbstudio";
+-				PRODUCT_NAME = "My Product";
++				PRODUCT_BUNDLE_IDENTIFIER = "com.aiodb.studio";
++				PRODUCT_NAME = "aiodb-studio";
+ 				CODE_SIGNING_ALLOWED = NO;
+ 				SDKROOT = iphonesimulator;
+ 			};
+@@ -188,8 +188,8 @@
+ 			buildSettings = {
+ 				INFOPLIST_FILE = main/Info.plist;
+ 				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+-				PRODUCT_BUNDLE_IDENTIFIER = "com.example.aiodbstudio";
+-				PRODUCT_NAME = "My Product";
++				PRODUCT_BUNDLE_IDENTIFIER = "com.aiodb.studio";
++				PRODUCT_NAME = "aiodb-studio";
+ 				CODE_SIGNING_ALLOWED = NO;
+ 				SDKROOT = iphonesimulator;
+ 			};
+@@ -198,7 +198,7 @@
+ /* End XCBuildConfiguration section */
+ 
+ /* Begin XCConfigurationList section */
+-		C0DEBEEF0000000000000070 /* Build configuration list for PBXNativeTarget "My Product" */ = {
++		C0DEBEEF0000000000000070 /* Build configuration list for PBXNativeTarget "aiodb-studio" */ = {
+ 			isa = XCConfigurationList;
+ 			buildConfigurations = (
+ 				C0DEBEEF0000000000000090 /* Debug */,
+diff --git a/build/linux/desktop b/build/linux/desktop
+index e15e3f7..61fd6e9 100644
+--- a/build/linux/desktop
++++ b/build/linux/desktop
+@@ -1,7 +1,7 @@
+ [Desktop Entry]
+ Version=1.0
+-Name=My Product
+-Comment=A aiodb-studio application
++Name=aiodb-studio
++Comment=Local-first desktop database client for developers.
+ # The Exec line includes %u to pass the URL to the application
+ Exec=/usr/local/bin/aiodb-studio %u
+ Terminal=false
+diff --git a/build/linux/nfpm/nfpm.yaml b/build/linux/nfpm/nfpm.yaml
+index 4623534..3ea5b86 100644
+--- a/build/linux/nfpm/nfpm.yaml
++++ b/build/linux/nfpm/nfpm.yaml
+@@ -10,8 +10,8 @@ version: "0.1.0"
+ section: "default"
+ priority: "extra"
+ maintainer: ${GIT_COMMITTER_NAME} <${GIT_COMMITTER_EMAIL}>
+-description: "A aiodb-studio application"
+-vendor: "My Company"
++description: "Local-first desktop database client for developers."
++vendor: "aiodb"
+ homepage: "https://wails.io"
+ license: "MIT"
+ release: "1"
+diff --git a/build/windows/info.json b/build/windows/info.json
+index 83cd8fa..6a80c15 100644
+--- a/build/windows/info.json
++++ b/build/windows/info.json
+@@ -5,11 +5,11 @@
+ 	"info": {
+ 		"0000": {
+ 			"ProductVersion": "0.1.0",
+-			"CompanyName": "My Company",
+-			"FileDescription": "A aiodb-studio application",
+-			"LegalCopyright": "© 2026, My Company",
+-			"ProductName": "My Product",
+-			"Comments": "This is a comment"
++			"CompanyName": "aiodb",
++			"FileDescription": "Local-first desktop database client for developers.",
++			"LegalCopyright": "© 2026, aiodb",
++			"ProductName": "aiodb-studio",
++			"Comments": "Workspace shell for fast local database workflows."
+ 		}
+ 	}
+ }
+\ No newline at end of file
+diff --git a/build/windows/msix/app_manifest.xml b/build/windows/msix/app_manifest.xml
+index 2c5fedf..91ecd27 100644
+--- a/build/windows/msix/app_manifest.xml
++++ b/build/windows/msix/app_manifest.xml
+@@ -8,15 +8,15 @@
+   IgnorableNamespaces="uap3">
+   
+   <Identity 
+-    Name="com.example.aiodbstudio"
+-    Publisher="CN=My Company"
++    Name="com.aiodb.studio"
++    Publisher="CN=aiodb"
+     Version="0.1.0.0" 
+     ProcessorArchitecture="x64" />
+   
+   <Properties>
+-    <DisplayName>My Product</DisplayName>
+-    <PublisherDisplayName>My Company</PublisherDisplayName>
+-    <Description>A aiodb-studio application</Description>
++    <DisplayName>aiodb-studio</DisplayName>
++    <PublisherDisplayName>aiodb</PublisherDisplayName>
++    <Description>Local-first desktop database client for developers.</Description>
+     <Logo>Assets\StoreLogo.png</Logo>
+   </Properties>
+   
+@@ -29,10 +29,10 @@
+   </Resources>
+   
+   <Applications>
+-    <Application Id="com.example.aiodbstudio" Executable="aiodb-studio" EntryPoint="Windows.FullTrustApplication">
++    <Application Id="com.aiodb.studio" Executable="aiodb-studio" EntryPoint="Windows.FullTrustApplication">
+       <uap:VisualElements
+-        DisplayName="My Product"
+-        Description="A aiodb-studio application"
++        DisplayName="aiodb-studio"
++        Description="Local-first desktop database client for developers."
+         BackgroundColor="transparent"
+         Square150x150Logo="Assets\Square150x150Logo.png"
+         Square44x44Logo="Assets\Square44x44Logo.png">
+diff --git a/build/windows/msix/template.xml b/build/windows/msix/template.xml
+index 5e8cb2d..6f02386 100644
+--- a/build/windows/msix/template.xml
++++ b/build/windows/msix/template.xml
+@@ -10,24 +10,24 @@
+     <Installer
+         Path="aiodb-studio"
+         Arguments=""
+-        InstallLocation="C:\Program Files\My Company\My Product">
++        InstallLocation="C:\Program Files\aiodb\aiodb-studio">
+     </Installer>
+     <PackageInformation
+-        PackageName="My Product"
+-        PackageDisplayName="My Product"
+-        PublisherName="CN=My Company"
+-        PublisherDisplayName="My Company"
++        PackageName="aiodb-studio"
++        PackageDisplayName="aiodb-studio"
++        PublisherName="CN=aiodb"
++        PublisherDisplayName="aiodb"
+         Version="0.1.0.0"
+-        PackageDescription="A aiodb-studio application">
++        PackageDescription="Local-first desktop database client for developers.">
+         <Capabilities>
+             <Capability Name="runFullTrust" />
+             
+         </Capabilities>
+         <Applications>
+             <Application
+-                Id="com.example.aiodbstudio"
+-                Description="A aiodb-studio application"
+-                DisplayName="My Product"
++                Id="com.aiodb.studio"
++                Description="Local-first desktop database client for developers."
++                DisplayName="aiodb-studio"
+                 ExecutableName="aiodb-studio"
+                 EntryPoint="Windows.FullTrustApplication">
+                 
+@@ -41,9 +41,9 @@
+         </Dependencies>
+         <Properties>
+             <Framework>false</Framework>
+-            <DisplayName>My Product</DisplayName>
+-            <PublisherDisplayName>My Company</PublisherDisplayName>
+-            <Description>A aiodb-studio application</Description>
++            <DisplayName>aiodb-studio</DisplayName>
++            <PublisherDisplayName>aiodb</PublisherDisplayName>
++            <Description>Local-first desktop database client for developers.</Description>
+             <Logo>Assets\AppIcon.png</Logo>
+         </Properties>
+     </PackageInformation>
+diff --git a/build/windows/nsis/wails_tools.nsh b/build/windows/nsis/wails_tools.nsh
+index 560aac9..d00d2a7 100644
+--- a/build/windows/nsis/wails_tools.nsh
++++ b/build/windows/nsis/wails_tools.nsh
+@@ -8,16 +8,16 @@
+     !define INFO_PROJECTNAME "aiodb-studio"
+ !endif
+ !ifndef INFO_COMPANYNAME
+-    !define INFO_COMPANYNAME "My Company"
++    !define INFO_COMPANYNAME "aiodb"
+ !endif
+ !ifndef INFO_PRODUCTNAME
+-    !define INFO_PRODUCTNAME "My Product"
++    !define INFO_PRODUCTNAME "aiodb-studio"
+ !endif
+ !ifndef INFO_PRODUCTVERSION
+     !define INFO_PRODUCTVERSION "0.1.0"
+ !endif
+ !ifndef INFO_COPYRIGHT
+-    !define INFO_COPYRIGHT "© 2026, My Company"
++    !define INFO_COPYRIGHT "© 2026, aiodb"
+ !endif
+ !ifndef PRODUCT_EXECUTABLE
+     !define PRODUCT_EXECUTABLE "${INFO_PROJECTNAME}.exe"
+diff --git a/build/windows/wails.exe.manifest b/build/windows/wails.exe.manifest
+index 862ce0f..c19e1f6 100644
+--- a/build/windows/wails.exe.manifest
++++ b/build/windows/wails.exe.manifest
+@@ -1,6 +1,6 @@
+ <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+ <assembly manifestVersion="1.0" xmlns="urn:schemas-microsoft-com:asm.v1" xmlns:asmv3="urn:schemas-microsoft-com:asm.v3">
+-    <assemblyIdentity type="win32" name="com.example.aiodbstudio" version="0.1.0" processorArchitecture="*"/>
++    <assemblyIdentity type="win32" name="com.aiodb.studio" version="0.1.0" processorArchitecture="*"/>
+     <dependency>
+         <dependentAssembly>
+             <assemblyIdentity type="win32" name="Microsoft.Windows.Common-Controls" version="6.0.0.0" processorArchitecture="*" publicKeyToken="6595b64144ccf1df" language="*"/>
+diff --git a/frontend/bindings/github.com/Mirai3103/aiodb-studio/greetservice.js b/frontend/bindings/github.com/Mirai3103/aiodb-studio/greetservice.js
+deleted file mode 100644
+index 0b93e6d..0000000
+--- a/frontend/bindings/github.com/Mirai3103/aiodb-studio/greetservice.js
++++ /dev/null
+@@ -1,15 +0,0 @@
+-// @ts-check
+-// Cynhyrchwyd y ffeil hon yn awtomatig. PEIDIWCH Â MODIWL
+-// This file is automatically generated. DO NOT EDIT
+-
+-// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+-// @ts-ignore: Unused imports
+-import { Call as $Call, CancellablePromise as $CancellablePromise, Create as $Create } from "@wailsio/runtime";
+-
+-/**
+- * @param {string} name
+- * @returns {$CancellablePromise<string>}
+- */
+-export function Greet(name) {
+-    return $Call.ByID(1411160069, name);
+-}
+diff --git a/frontend/bindings/github.com/Mirai3103/aiodb-studio/index.js b/frontend/bindings/github.com/Mirai3103/aiodb-studio/index.js
+index fdf1ff4..632d83c 100644
+--- a/frontend/bindings/github.com/Mirai3103/aiodb-studio/index.js
++++ b/frontend/bindings/github.com/Mirai3103/aiodb-studio/index.js
+@@ -2,7 +2,11 @@
+ // Cynhyrchwyd y ffeil hon yn awtomatig. PEIDIWCH Â MODIWL
+ // This file is automatically generated. DO NOT EDIT
+ 
+-import * as GreetService from "./greetservice.js";
++import * as WorkspaceService from "./workspaceservice.js";
+ export {
+-    GreetService
++    WorkspaceService
+ };
++
++export {
++    WorkspaceShellInfo
++} from "./models.js";
+diff --git a/frontend/bindings/github.com/wailsapp/wails/v3/internal/eventcreate.js b/frontend/bindings/github.com/wailsapp/wails/v3/internal/eventcreate.js
+index 458def9..1ea1058 100644
+--- a/frontend/bindings/github.com/wailsapp/wails/v3/internal/eventcreate.js
++++ b/frontend/bindings/github.com/wailsapp/wails/v3/internal/eventcreate.js
+@@ -6,9 +6,4 @@
+ // @ts-ignore: Unused imports
+ import { Create as $Create } from "@wailsio/runtime";
+ 
+-function configure() {
+-    Object.freeze(Object.assign($Create.Events, {
+-    }));
+-}
+-
+-configure();
++Object.freeze($Create.Events);
+diff --git a/frontend/bindings/github.com/wailsapp/wails/v3/internal/eventdata.d.ts b/frontend/bindings/github.com/wailsapp/wails/v3/internal/eventdata.d.ts
+index 793ee3e..3dd1807 100644
+--- a/frontend/bindings/github.com/wailsapp/wails/v3/internal/eventdata.d.ts
++++ b/frontend/bindings/github.com/wailsapp/wails/v3/internal/eventdata.d.ts
+@@ -1,14 +1,2 @@
+ // Cynhyrchwyd y ffeil hon yn awtomatig. PEIDIWCH Â MODIWL
+ // This file is automatically generated. DO NOT EDIT
+-
+-// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+-// @ts-ignore: Unused imports
+-import type { Events } from "@wailsio/runtime";
+-
+-declare module "@wailsio/runtime" {
+-    namespace Events {
+-        interface CustomEvents {
+-            "time": string;
+-        }
+-    }
+-}
+diff --git a/frontend/src/index.css b/frontend/src/index.css
+index c9198d2..b3e086f 100644
+--- a/frontend/src/index.css
++++ b/frontend/src/index.css
+@@ -120,10 +120,20 @@
+ }
+ 
+ @layer base {
++  html,
++  body,
++  #root {
++    min-height: 100%;
++  }
++
+   * {
+     @apply border-border outline-ring/50;
+   }
++
+   body {
+-    @apply bg-background text-foreground;
++    @apply bg-background text-foreground antialiased;
++    background-image:
++      radial-gradient(circle at top, rgba(103, 232, 249, 0.08), transparent 28%),
++      linear-gradient(180deg, rgba(15, 23, 42, 1), rgba(2, 6, 23, 1));
+   }
+ }
+diff --git a/frontend/src/routes/__root.tsx b/frontend/src/routes/__root.tsx
+index c34497b..0043803 100644
+--- a/frontend/src/routes/__root.tsx
++++ b/frontend/src/routes/__root.tsx
+@@ -4,12 +4,13 @@ import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
+ import { TooltipProvider } from "@/components/ui/tooltip";
+ import { Toaster } from "@/components/ui/sonner";
+ import { ThemeProvider } from "@/components/theme-provider";
++
+ export const Route = createRootRoute({
+   component: () => {
+     return (
+-      <ThemeProvider>
++      <ThemeProvider attribute="class" defaultTheme="dark" enableSystem={false}>
+         <TooltipProvider>
+-          <div className="app-shell">
++          <div className="min-h-dvh bg-background text-foreground">
+             <Outlet />
+           </div>
+ 
+diff --git a/frontend/src/routes/about.tsx b/frontend/src/routes/about.tsx
+deleted file mode 100644
+index 71e9363..0000000
+--- a/frontend/src/routes/about.tsx
++++ /dev/null
+@@ -1,9 +0,0 @@
+-import { createFileRoute } from '@tanstack/react-router'
+-
+-export const Route = createFileRoute('/about')({
+-    component: About,
+-})
+-
+-function About() {
+-    return <div className="p-2">Hello from About!</div>
+-}
+\ No newline at end of file
+diff --git a/greetservice.go b/greetservice.go
+deleted file mode 100644
+index 8972c39..0000000
+--- a/greetservice.go
++++ /dev/null
+@@ -1,7 +0,0 @@
+-package main
+-
+-type GreetService struct{}
+-
+-func (g *GreetService) Greet(name string) string {
+-	return "Hello " + name + "!"
+-}
+diff --git a/main.go b/main.go
+index 4e37988..dec5090 100644
+--- a/main.go
++++ b/main.go
+@@ -1,83 +1,11 @@
+ package main
+ 
+ import (
+-	"embed"
+-	_ "embed"
+ 	"log"
+-	"time"
+-
+-	"github.com/wailsapp/wails/v3/pkg/application"
+ )
+ 
+-// Wails uses Go's `embed` package to embed the frontend files into the binary.
+-// Any files in the frontend/dist folder will be embedded into the binary and
+-// made available to the frontend.
+-// See https://pkg.go.dev/embed for more information.
+-
+-//go:embed all:frontend/dist
+-var assets embed.FS
+-
+-func init() {
+-	// Register a custom event whose associated data type is string.
+-	// This is not required, but the binding generator will pick up registered events
+-	// and provide a strongly typed JS/TS API for them.
+-	application.RegisterEvent[string]("time")
+-}
+-
+-// main function serves as the application's entry point. It initializes the application, creates a window,
+-// and starts a goroutine that emits a time-based event every second. It subsequently runs the application and
+-// logs any error that might occur.
+ func main() {
+-
+-	// Create a new Wails application by providing the necessary options.
+-	// Variables 'Name' and 'Description' are for application metadata.
+-	// 'Assets' configures the asset server with the 'FS' variable pointing to the frontend files.
+-	// 'Bind' is a list of Go struct instances. The frontend has access to the methods of these instances.
+-	// 'Mac' options tailor the application when running an macOS.
+-	app := application.New(application.Options{
+-		Name:        "aiodb-studio",
+-		Description: "A demo of using raw HTML & CSS",
+-		Services: []application.Service{
+-			application.NewService(&GreetService{}),
+-		},
+-		Assets: application.AssetOptions{
+-			Handler: application.AssetFileServerFS(assets),
+-		},
+-		Mac: application.MacOptions{
+-			ApplicationShouldTerminateAfterLastWindowClosed: true,
+-		},
+-	})
+-
+-	// Create a new window with the necessary options.
+-	// 'Title' is the title of the window.
+-	// 'Mac' options tailor the window when running on macOS.
+-	// 'BackgroundColour' is the background colour of the window.
+-	// 'URL' is the URL that will be loaded into the webview.
+-	app.Window.NewWithOptions(application.WebviewWindowOptions{
+-		Title: "Window 1",
+-		Mac: application.MacWindow{
+-			InvisibleTitleBarHeight: 50,
+-			Backdrop:                application.MacBackdropTranslucent,
+-			TitleBar:                application.MacTitleBarHiddenInset,
+-		},
+-		BackgroundColour: application.NewRGB(27, 38, 54),
+-		URL:              "/",
+-	})
+-
+-	// Create a goroutine that emits an event containing the current time every second.
+-	// The frontend can listen to this event and update the UI accordingly.
+-	go func() {
+-		for {
+-			now := time.Now().Format(time.RFC1123)
+-			app.Event.Emit("time", now)
+-			time.Sleep(time.Second)
+-		}
+-	}()
+-
+-	// Run the application. This blocks until the application has been exited.
+-	err := app.Run()
+-
+-	// If an error occurred while running the application, log it and exit.
++	err := newApp().Run()
+ 	if err != nil {
+ 		log.Fatal(err)
+ 	}
+diff --git a/app_config.go b/app_config.go
+new file mode 100644
+index 0000000..b4f2d49
+--- /dev/null
++++ b/app_config.go
+@@ -0,0 +1,57 @@
++package main
++
++import (
++	"embed"
++
++	"github.com/wailsapp/wails/v3/pkg/application"
++)
++
++const (
++	appName        = "aiodb-studio"
++	appDescription = "Local-first desktop database client for developers."
++)
++
++//go:embed all:frontend/dist
++var assets embed.FS
++
++func newApp() *application.App {
++	app := application.New(newAppOptions(application.AssetOptions{
++		Handler: application.AssetFileServerFS(assets),
++	}))
++
++	app.Window.NewWithOptions(newMainWindowOptions())
++
++	return app
++}
++
++func newAppOptions(assetOptions application.AssetOptions) application.Options {
++	return application.Options{
++		Name:        appName,
++		Description: appDescription,
++		Services: []application.Service{
++			application.NewService(&WorkspaceService{}),
++		},
++		Assets: assetOptions,
++		Mac: application.MacOptions{
++			ApplicationShouldTerminateAfterLastWindowClosed: true,
++		},
++	}
++}
++
++func newMainWindowOptions() application.WebviewWindowOptions {
++	return application.WebviewWindowOptions{
++		Name:      "main",
++		Title:     appName,
++		Width:     1440,
++		Height:    960,
++		MinWidth:  1100,
++		MinHeight: 720,
++		Mac: application.MacWindow{
++			InvisibleTitleBarHeight: 50,
++			Backdrop:                application.MacBackdropTranslucent,
++			TitleBar:                application.MacTitleBarHiddenInset,
++		},
++		BackgroundColour: application.NewRGB(14, 19, 28),
++		URL:              "/",
++	}
++}
+diff --git a/frontend/bindings/github.com/Mirai3103/aiodb-studio/models.js b/frontend/bindings/github.com/Mirai3103/aiodb-studio/models.js
+new file mode 100644
+index 0000000..209f6d1
+--- /dev/null
++++ b/frontend/bindings/github.com/Mirai3103/aiodb-studio/models.js
+@@ -0,0 +1,56 @@
++// @ts-check
++// Cynhyrchwyd y ffeil hon yn awtomatig. PEIDIWCH Â MODIWL
++// This file is automatically generated. DO NOT EDIT
++
++// eslint-disable-next-line @typescript-eslint/ban-ts-comment
++// @ts-ignore: Unused imports
++import { Create as $Create } from "@wailsio/runtime";
++
++export class WorkspaceShellInfo {
++    /**
++     * Creates a new WorkspaceShellInfo instance.
++     * @param {Partial<WorkspaceShellInfo>} [$$source = {}] - The source object to create the WorkspaceShellInfo.
++     */
++    constructor($$source = {}) {
++        if (!("productName" in $$source)) {
++            /**
++             * @member
++             * @type {string}
++             */
++            this["productName"] = "";
++        }
++        if (!("tagline" in $$source)) {
++            /**
++             * @member
++             * @type {string}
++             */
++            this["tagline"] = "";
++        }
++        if (!("offlineOnly" in $$source)) {
++            /**
++             * @member
++             * @type {boolean}
++             */
++            this["offlineOnly"] = false;
++        }
++        if (!("readyForConnections" in $$source)) {
++            /**
++             * @member
++             * @type {boolean}
++             */
++            this["readyForConnections"] = false;
++        }
++
++        Object.assign(this, $$source);
++    }
++
++    /**
++     * Creates a new WorkspaceShellInfo instance from a string or object.
++     * @param {any} [$$source = {}]
++     * @returns {WorkspaceShellInfo}
++     */
++    static createFrom($$source = {}) {
++        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
++        return new WorkspaceShellInfo(/** @type {Partial<WorkspaceShellInfo>} */($$parsedSource));
++    }
++}
+diff --git a/frontend/bindings/github.com/Mirai3103/aiodb-studio/workspaceservice.js b/frontend/bindings/github.com/Mirai3103/aiodb-studio/workspaceservice.js
+new file mode 100644
+index 0000000..e63cf27
+--- /dev/null
++++ b/frontend/bindings/github.com/Mirai3103/aiodb-studio/workspaceservice.js
+@@ -0,0 +1,23 @@
++// @ts-check
++// Cynhyrchwyd y ffeil hon yn awtomatig. PEIDIWCH Â MODIWL
++// This file is automatically generated. DO NOT EDIT
++
++// eslint-disable-next-line @typescript-eslint/ban-ts-comment
++// @ts-ignore: Unused imports
++import { Call as $Call, CancellablePromise as $CancellablePromise, Create as $Create } from "@wailsio/runtime";
++
++// eslint-disable-next-line @typescript-eslint/ban-ts-comment
++// @ts-ignore: Unused imports
++import * as $models from "./models.js";
++
++/**
++ * @returns {$CancellablePromise<$models.WorkspaceShellInfo>}
++ */
++export function GetShellInfo() {
++    return $Call.ByID(74176374).then(/** @type {($result: any) => any} */(($result) => {
++        return $$createType0($result);
++    }));
++}
++
++// Private type creation functions
++const $$createType0 = $models.WorkspaceShellInfo.createFrom;
+diff --git a/frontend/src/routes/index.tsx b/frontend/src/routes/index.tsx
+new file mode 100644
+index 0000000..703b085
+--- /dev/null
++++ b/frontend/src/routes/index.tsx
+@@ -0,0 +1,181 @@
++import { createFileRoute } from "@tanstack/react-router";
++
++import { Button } from "@/components/ui/button";
++import { Kbd, KbdGroup } from "@/components/ui/kbd";
++import { Separator } from "@/components/ui/separator";
++
++const pinnedConnections = [
++  {
++    name: "Local PostgreSQL",
++    engine: "PostgreSQL",
++    detail: "Ready for your first saved connection",
++  },
++  {
++    name: "Team MySQL",
++    engine: "MySQL",
++    detail: "Slot reserved for shared environment access",
++  },
++  {
++    name: "Embedded SQLite",
++    engine: "SQLite",
++    detail: "Local files stay one click away",
++  },
++];
++
++const workspaceSurfaces = [
++  {
++    title: "Connections",
++    description: "Create, save, and reopen local-first connection profiles without leaving the workspace.",
++  },
++  {
++    title: "Query Tabs",
++    description: "A dedicated editor region is ready for tabs, execution state, and results handling.",
++  },
++  {
++    title: "Schema Explorer",
++    description: "The sidebar layout already reserves persistent space for database structure navigation.",
++  },
++];
++
++const upcomingSignals = [
++  "No cloud bootstrap required",
++  "Bridge-ready backend service in place",
++  "Shell is prepared for connection setup",
++];
++
++export const Route = createFileRoute("/")({
++  component: WorkspaceRoute,
++});
++
++function WorkspaceRoute() {
++  return (
++    <div className="min-h-dvh bg-[radial-gradient(circle_at_top_left,rgba(103,232,249,0.12),transparent_28%),radial-gradient(circle_at_top_right,rgba(34,197,94,0.08),transparent_26%),linear-gradient(180deg,rgba(15,23,42,1),rgba(3,7,18,1))]">
++      <div className="mx-auto flex min-h-dvh max-w-[1800px] flex-col px-4 py-4 text-slate-100 lg:px-6">
++        <header className="mb-4 flex flex-col gap-3 rounded-[28px] border border-white/10 bg-white/6 px-4 py-4 shadow-[0_24px_80px_rgba(2,6,23,0.35)] backdrop-blur-xl lg:flex-row lg:items-center lg:justify-between lg:px-6">
++          <div>
++            <p className="text-xs font-semibold uppercase tracking-[0.3em] text-cyan-200/80">aiodb-studio</p>
++            <h1 className="mt-2 text-2xl font-semibold tracking-tight text-white lg:text-3xl">
++              Desktop workspace shell
++            </h1>
++            <p className="mt-2 max-w-3xl text-sm text-slate-300">
++              The starter UI has been replaced with a product-shaped shell that opens directly into the
++              workspace and keeps connection setup inside the tool.
++            </p>
++          </div>
++
++          <div className="flex flex-wrap items-center gap-2">
++            <Button size="sm" className="bg-cyan-300 text-slate-950 hover:bg-cyan-200">
++              Create Connection
++            </Button>
++            <Button size="sm" variant="outline" className="border-white/15 bg-white/5 text-slate-100 hover:bg-white/10">
++              Import DSN
++            </Button>
++          </div>
++        </header>
++
++        <div className="flex flex-1 flex-col gap-4 lg:flex-row">
++          <aside className="flex w-full shrink-0 flex-col rounded-[28px] border border-white/10 bg-slate-950/55 p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.05)] backdrop-blur-xl lg:w-[320px]">
++            <div className="flex items-center justify-between">
++              <div>
++                <p className="text-xs font-semibold uppercase tracking-[0.28em] text-emerald-200/75">
++                  Connection Library
++                </p>
++                <p className="mt-2 text-sm text-slate-400">Persistent sidebar space for saved, favorite, and recent targets.</p>
++              </div>
++              <Kbd>+</Kbd>
++            </div>
++
++            <Separator className="my-4 bg-white/10" />
++
++            <div className="space-y-3">
++              {pinnedConnections.map((connection) => (
++                <section
++                  key={connection.name}
++                  className="rounded-2xl border border-white/8 bg-white/[0.04] px-3 py-3 transition-colors hover:bg-white/[0.07]"
++                >
++                  <div className="flex items-center justify-between gap-3">
++                    <h2 className="text-sm font-medium text-white">{connection.name}</h2>
++                    <span className="rounded-full border border-white/10 bg-slate-900/70 px-2 py-1 text-[11px] uppercase tracking-[0.18em] text-cyan-200/80">
++                      {connection.engine}
++                    </span>
++                  </div>
++                  <p className="mt-2 text-xs leading-5 text-slate-400">{connection.detail}</p>
++                </section>
++              ))}
++            </div>
++
++            <div className="mt-4 rounded-2xl border border-dashed border-white/12 bg-white/[0.03] p-3">
++              <p className="text-xs font-semibold uppercase tracking-[0.24em] text-slate-300">First action</p>
++              <p className="mt-2 text-sm text-slate-400">
++                Connection creation stays in-context here instead of sending users to a separate onboarding flow.
++              </p>
++            </div>
++          </aside>
++
++          <main className="flex min-h-[560px] flex-1 flex-col rounded-[32px] border border-white/10 bg-slate-950/45 p-4 shadow-[0_30px_120px_rgba(2,6,23,0.32)] backdrop-blur-xl lg:p-6">
++            <section className="grid gap-4 xl:grid-cols-[1.4fr_0.8fr]">
++              <div className="rounded-[28px] border border-white/8 bg-[linear-gradient(160deg,rgba(15,23,42,0.92),rgba(8,15,28,0.82))] p-5">
++                <p className="text-xs font-semibold uppercase tracking-[0.28em] text-cyan-200/75">Workspace</p>
++                <h2 className="mt-3 text-2xl font-semibold text-white">Ready for in-place connection setup</h2>
++                <p className="mt-3 max-w-2xl text-sm leading-6 text-slate-300">
++                  Story 1.1 stops at the shell boundary on purpose. The layout is already shaped for connection
++                  creation, query tabs, schema exploration, status feedback, and result rendering without dragging
++                  demo content forward.
++                </p>
++
++                <div className="mt-5 flex flex-wrap gap-2">
++                  {upcomingSignals.map((signal) => (
++                    <span
++                      key={signal}
++                      className="rounded-full border border-emerald-300/20 bg-emerald-300/8 px-3 py-1 text-xs font-medium text-emerald-100"
++                    >
++                      {signal}
++                    </span>
++                  ))}
++                </div>
++              </div>
++
++              <div className="rounded-[28px] border border-white/8 bg-white/[0.04] p-5">
++                <p className="text-xs font-semibold uppercase tracking-[0.28em] text-cyan-200/75">Command Post</p>
++                <div className="mt-4 space-y-4 text-sm text-slate-300">
++                  <div>
++                    <p className="font-medium text-white">Primary shortcut target</p>
++                    <KbdGroup className="mt-2">
++                      <Kbd>Ctrl</Kbd>
++                      <Kbd>K</Kbd>
++                    </KbdGroup>
++                  </div>
++                  <div>
++                    <p className="font-medium text-white">Expected first move</p>
++                    <p className="mt-2 text-slate-400">Open the connection workflow and keep the user inside the active workspace.</p>
++                  </div>
++                  <div>
++                    <p className="font-medium text-white">Runtime stance</p>
++                    <p className="mt-2 text-slate-400">Local-first, offline-friendly, and prepared for Go-backed long-running operations.</p>
++                  </div>
++                </div>
++              </div>
++            </section>
++
++            <section className="mt-4 grid flex-1 gap-4 md:grid-cols-3">
++              {workspaceSurfaces.map((surface) => (
++                <article
++                  key={surface.title}
++                  className="rounded-[26px] border border-white/8 bg-white/[0.04] p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]"
++                >
++                  <p className="text-xs font-semibold uppercase tracking-[0.24em] text-slate-300">{surface.title}</p>
++                  <p className="mt-3 text-sm leading-6 text-slate-400">{surface.description}</p>
++                </article>
++              ))}
++            </section>
++
++            <footer className="mt-4 flex flex-col gap-3 rounded-[24px] border border-white/8 bg-slate-950/70 px-4 py-3 text-sm text-slate-400 md:flex-row md:items-center md:justify-between">
++              <p>Status bar placeholder for connection state, query execution, and cancellation signals.</p>
++              <p className="text-slate-500">No demo events. No cloud dependency. No separate onboarding page.</p>
++            </footer>
++          </main>
++        </div>
++      </div>
++    </div>
++  );
++}
+diff --git a/main_test.go b/main_test.go
+new file mode 100644
+index 0000000..a07f316
+--- /dev/null
++++ b/main_test.go
+@@ -0,0 +1,67 @@
++package main
++
++import (
++	"testing"
++
++	"github.com/wailsapp/wails/v3/pkg/application"
++)
++
++func TestWorkspaceServiceShellInfo(t *testing.T) {
++	service := &WorkspaceService{}
++
++	info := service.GetShellInfo()
++
++	if info.ProductName != appName {
++		t.Fatalf("expected product name %q, got %q", appName, info.ProductName)
++	}
++	if info.Tagline == "" {
++		t.Fatal("expected non-empty tagline")
++	}
++	if !info.OfflineOnly {
++		t.Fatal("expected shell info to report offline-only support")
++	}
++	if !info.ReadyForConnections {
++		t.Fatal("expected shell info to report readiness for connection setup")
++	}
++}
++
++func TestNewAppOptionsAreProductized(t *testing.T) {
++	options := newAppOptions(application.AssetOptions{})
++
++	if options.Name != appName {
++		t.Fatalf("expected app name %q, got %q", appName, options.Name)
++	}
++	if options.Description != appDescription {
++		t.Fatalf("expected app description %q, got %q", appDescription, options.Description)
++	}
++	if len(options.Services) != 1 {
++		t.Fatalf("expected 1 bound service, got %d", len(options.Services))
++	}
++
++	if _, ok := options.Services[0].Instance().(*WorkspaceService); !ok {
++		t.Fatalf("expected WorkspaceService binding, got %T", options.Services[0].Instance())
++	}
++}
++
++func TestMainWindowOptionsTargetWorkspaceShell(t *testing.T) {
++	options := newMainWindowOptions()
++
++	if options.Title != appName {
++		t.Fatalf("expected window title %q, got %q", appName, options.Title)
++	}
++	if options.URL != "/" {
++		t.Fatalf("expected window URL '/' , got %q", options.URL)
++	}
++	if options.Width < 1200 {
++		t.Fatalf("expected workspace width >= 1200, got %d", options.Width)
++	}
++	if options.Height < 800 {
++		t.Fatalf("expected workspace height >= 800, got %d", options.Height)
++	}
++	if options.MinWidth < 1000 {
++		t.Fatalf("expected minimum width >= 1000, got %d", options.MinWidth)
++	}
++	if options.MinHeight < 700 {
++		t.Fatalf("expected minimum height >= 700, got %d", options.MinHeight)
++	}
++}
+diff --git a/workspace_service.go b/workspace_service.go
+new file mode 100644
+index 0000000..efbb093
+--- /dev/null
++++ b/workspace_service.go
+@@ -0,0 +1,19 @@
++package main
++
++type WorkspaceShellInfo struct {
++	ProductName         string `json:"productName"`
++	Tagline             string `json:"tagline"`
++	OfflineOnly         bool   `json:"offlineOnly"`
++	ReadyForConnections bool   `json:"readyForConnections"`
++}
++
++type WorkspaceService struct{}
++
++func (w *WorkspaceService) GetShellInfo() WorkspaceShellInfo {
++	return WorkspaceShellInfo{
++		ProductName:         appName,
++		Tagline:             "Fast local database work starts here.",
++		OfflineOnly:         true,
++		ReadyForConnections: true,
++	}
++}

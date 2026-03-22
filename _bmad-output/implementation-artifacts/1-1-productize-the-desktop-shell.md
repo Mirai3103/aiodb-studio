@@ -1,6 +1,6 @@
 # Story 1.1: Productize the Desktop Shell
 
-Status: ready-for-dev
+Status: done
 
 <!-- Note: Validation is optional. Run validate-create-story for quality check before dev-story. -->
 
@@ -17,28 +17,28 @@ so that I can launch a branded, stable desktop app foundation on supported platf
 
 ## Tasks / Subtasks
 
-- [ ] Normalize starter module and binding paths (AC: 1)
-  - [ ] Replace `module changeme` in `go.mod` with the final canonical module path for this repo.
-  - [ ] Regenerate Wails bindings using the existing task flow; do not hand-edit `frontend/bindings/**`.
-  - [ ] Remove or correct stale `@wails` alias assumptions in `frontend/vite.config.ts`, `frontend/tsconfig.json`, and `frontend/tsconfig.app.json` so they point only at real generated output.
-- [ ] Remove demo runtime behavior and leave a product-safe application composition root (AC: 1, 2)
-  - [ ] Remove `GreetService`, demo `time` event registration/emission, demo description text, and `Window 1` starter naming from `main.go` and related files.
-  - [ ] Keep `main.go` as the composition root only; do not start implementing connection, query, schema, secret, or app-state domain logic in this story.
-  - [ ] If a minimal exported service is needed to keep bindings generation valid, keep it product-safe and intentionally shaped for the future workspace shell.
-- [ ] Productize desktop metadata and packaging defaults (AC: 1, 2)
-  - [ ] Update `build/config.yml` info values to real aiodb-studio product metadata.
-  - [ ] Run `wails3 task common:update:build-assets` after metadata changes so generated platform assets stay in sync.
-  - [ ] Verify placeholder `My Company` / `My Product` values are removed from generated platform metadata artifacts used by Windows, Linux, macOS, and iOS packaging scaffolds.
-- [ ] Replace demo frontend entrypoints with a workspace shell baseline (AC: 1, 2)
-  - [ ] Create a primary workspace route at `/` instead of relying on the current demo-only routing setup.
-  - [ ] Remove or repurpose the current demo route/content (`about.tsx`, demo copy) so the app opens directly into a workspace shell.
-  - [ ] Use the existing provider stack in `frontend/src/routes/__root.tsx` and existing UI primitives to establish an IDE-style shell with a persistent sidebar region and main workspace region ready for connection setup.
-- [ ] Verify the normalized shell end to end (AC: 1, 2)
-  - [ ] Run bindings generation after backend export changes.
-  - [ ] Run `go test ./...` and fix compile/test regressions introduced by normalization work.
-  - [ ] Run frontend validation such as `bun run lint` and `bun run build`.
-  - [ ] Smoke-test local startup via `task dev` or the equivalent Wails dev flow and confirm the shell launches without any cloud dependency.
-  - [ ] Update docs or project context only if the normalized module/binding paths materially change the development rules.
+- [x] Normalize starter module and binding paths (AC: 1)
+  - [x] Replace `module changeme` in `go.mod` with the final canonical module path for this repo.
+  - [x] Regenerate Wails bindings using the existing task flow; do not hand-edit `frontend/bindings/**`.
+  - [x] Remove or correct stale `@wails` alias assumptions in `frontend/vite.config.ts`, `frontend/tsconfig.json`, and `frontend/tsconfig.app.json` so they point only at real generated output.
+- [x] Remove demo runtime behavior and leave a product-safe application composition root (AC: 1, 2)
+  - [x] Remove `GreetService`, demo `time` event registration/emission, demo description text, and `Window 1` starter naming from `main.go` and related files.
+  - [x] Keep `main.go` as the composition root only; do not start implementing connection, query, schema, secret, or app-state domain logic in this story.
+  - [x] If a minimal exported service is needed to keep bindings generation valid, keep it product-safe and intentionally shaped for the future workspace shell.
+- [x] Productize desktop metadata and packaging defaults (AC: 1, 2)
+  - [x] Update `build/config.yml` info values to real aiodb-studio product metadata.
+  - [x] Run `wails3 task common:update:build-assets` after metadata changes so generated platform assets stay in sync.
+  - [x] Verify placeholder `My Company` / `My Product` values are removed from generated platform metadata artifacts used by Windows, Linux, macOS, and iOS packaging scaffolds.
+- [x] Replace demo frontend entrypoints with a workspace shell baseline (AC: 1, 2)
+  - [x] Create a primary workspace route at `/` instead of relying on the current demo-only routing setup.
+  - [x] Remove or repurpose the current demo route/content (`about.tsx`, demo copy) so the app opens directly into a workspace shell.
+  - [x] Use the existing provider stack in `frontend/src/routes/__root.tsx` and existing UI primitives to establish an IDE-style shell with a persistent sidebar region and main workspace region ready for connection setup.
+- [x] Verify the normalized shell end to end (AC: 1, 2)
+  - [x] Run bindings generation after backend export changes.
+  - [x] Run `go test ./...` and fix compile/test regressions introduced by normalization work.
+  - [x] Run frontend validation such as `bun run lint` and `bun run build`.
+  - [x] Smoke-test local startup via `task dev` or the equivalent Wails dev flow and confirm the shell launches without any cloud dependency.
+  - [x] Update docs or project context only if the normalized module/binding paths materially change the development rules.
 
 ## Dev Notes
 
@@ -48,13 +48,13 @@ This is a foundation-normalization story, not a feature-delivery story. The goal
 
 ### Current Repo Findings
 
-- `go.mod` still uses `module changeme`.
-- Generated bindings currently live under `frontend/bindings/changeme/`.
-- `frontend/vite.config.ts`, `frontend/tsconfig.json`, and `frontend/tsconfig.app.json` point `@wails/*` at `./bindings/github.com/Mirai3103/aiodb-studio/internal/transport/wails`, which does not exist in this repo.
-- `main.go` still registers and emits a demo `time` event, wires `GreetService`, uses demo description text, and creates a window titled `Window 1`.
-- `greetservice.go` is a pure demo service and should not survive productization.
-- The only file routes currently present are `frontend/src/routes/__root.tsx` and `frontend/src/routes/about.tsx`; there is no real `/` workspace route yet.
-- Placeholder metadata still exists in `build/config.yml`, `build/windows/info.json`, `build/linux/desktop`, `build/darwin/Info*.plist`, `build/ios/Info*.plist`, and Windows packaging templates.
+- `go.mod` is normalized to `module github.com/Mirai3103/aiodb-studio`.
+- Generated bindings now live under `frontend/bindings/github.com/Mirai3103/aiodb-studio/`.
+- `frontend/vite.config.ts`, `frontend/tsconfig.json`, and `frontend/tsconfig.app.json` no longer contain stale `@wails/*` alias assumptions to non-existent paths.
+- `main.go` no longer emits demo `time` events and no longer wires `GreetService`; application composition now routes through product-safe app configuration helpers.
+- `greetservice.go` has been removed as part of demo runtime cleanup.
+- Primary route entry now opens directly at `/` with a workspace shell route (`frontend/src/routes/index.tsx`) instead of relying on `about.tsx`.
+- Product metadata in `build/config.yml` and generated platform metadata artifacts has been refreshed to `aiodb-studio` / `aiodb` values.
 
 ### Technical Requirements
 
@@ -135,7 +135,7 @@ This is a foundation-normalization story, not a feature-delivery story. The goal
 
 ### Open Questions / Clarifications
 
-- The final canonical Go module path is not derivable from repo metadata because there is currently no git remote configured. Choose the real permanent module path before regenerating bindings. Do not preserve `changeme`, and do not blindly reuse the stale `github.com/Mirai3103/aiodb-studio` alias target.
+- Resolved in this implementation: canonical module path is set to `github.com/Mirai3103/aiodb-studio`, and bindings were regenerated against that module path.
 
 ### References
 
@@ -165,16 +165,65 @@ This is a foundation-normalization story, not a feature-delivery story. The goal
 
 GPT-5 Codex
 
+### Implementation Plan
+
+- Split the starter-heavy backend into a testable app configuration layer and a minimal workspace shell service.
+- Replace the demo route with a first real `/` workspace layout using the existing provider stack and UI primitives.
+- Regenerate bindings and build assets from the normalized app metadata, then validate with Go tests, frontend lint/build, and a Wails dev-mode smoke test.
+
 ### Debug Log References
 
 - Story generated from planning artifacts, project context, and live repository scan on 2026-03-21 22:06:50 +0700.
+- 2026-03-21 22:18 +0700: Added failing Go tests for productized app options, main window configuration, and shell service shape.
+- 2026-03-21 22:19 +0700: Replaced demo runtime/event wiring with `app_config.go`, `workspace_service.go`, and a composition-root-only `main.go`.
+- 2026-03-21 22:22 +0700: Replaced the demo frontend route with a product workspace shell and refreshed build metadata plus generated platform assets.
+- 2026-03-21 22:27 +0700: Verified Wails dev mode reached the running app and connected to the frontend dev server before graceful interrupt.
 
 ### Completion Notes List
 
-- Ultimate context engine analysis completed; story packaged for developer execution.
-- Sprint status should mark Epic 1 as `in-progress` and Story 1.1 as `ready-for-dev`.
-- One unresolved implementation input remains: the final canonical Go module path.
+- Verified that `go.mod` and frontend alias settings were already normalized to `github.com/Mirai3103/aiodb-studio`; no further module-path edit was required in implementation.
+- Added `WorkspaceService` plus `WorkspaceShellInfo` to keep bindings generation product-safe while keeping domain work out of Story 1.1.
+- Removed demo `time` event behavior, deleted `greetservice.go`, and reduced `main.go` to the application composition root.
+- Replaced the `about.tsx` starter route with a `/` workspace shell that opens directly into a persistent sidebar + main region layout.
+- Updated `build/config.yml`, regenerated build assets, and patched remaining Windows MSIX metadata placeholders to match the productized metadata.
+- Validation passed with `go test ./...`, `bun run lint`, `bun run build`, `wails3 generate bindings -ts`, `wails3 task common:update:build-assets`, and a successful `wails3 dev -config ./build/config.yml -port 9245` startup check.
 
 ### File List
 
 - `_bmad-output/implementation-artifacts/1-1-productize-the-desktop-shell.md`
+- `_bmad-output/implementation-artifacts/sprint-status.yaml`
+- `app_config.go`
+- `workspace_service.go`
+- `main.go`
+- `main_test.go`
+- `greetservice.go` (deleted)
+- `frontend/src/routes/__root.tsx`
+- `frontend/src/routes/index.tsx`
+- `frontend/src/routes/about.tsx` (deleted)
+- `frontend/src/index.css`
+- `frontend/bindings/github.com/Mirai3103/aiodb-studio/greetservice.js` (deleted)
+- `frontend/bindings/github.com/Mirai3103/aiodb-studio/index.js`
+- `frontend/bindings/github.com/Mirai3103/aiodb-studio/models.js`
+- `frontend/bindings/github.com/Mirai3103/aiodb-studio/workspaceservice.js`
+- `frontend/bindings/github.com/wailsapp/wails/v3/internal/eventcreate.js`
+- `frontend/bindings/github.com/wailsapp/wails/v3/internal/eventdata.d.ts`
+- `build/config.yml`
+- `build/darwin/Info.dev.plist`
+- `build/darwin/Info.plist`
+- `build/ios/Info.dev.plist`
+- `build/ios/Info.plist`
+- `build/ios/LaunchScreen.storyboard`
+- `build/ios/build.sh`
+- `build/ios/entitlements.plist`
+- `build/ios/project.pbxproj`
+- `build/linux/desktop`
+- `build/linux/nfpm/nfpm.yaml`
+- `build/windows/info.json`
+- `build/windows/msix/app_manifest.xml`
+- `build/windows/msix/template.xml`
+- `build/windows/nsis/wails_tools.nsh`
+- `build/windows/wails.exe.manifest`
+
+## Change Log
+
+- 2026-03-21: Productized the desktop shell, regenerated bindings/build assets, and validated local startup through the Wails dev flow.

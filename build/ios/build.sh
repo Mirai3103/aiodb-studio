@@ -3,7 +3,7 @@ set -e
 
 # Build configuration
 APP_NAME="aiodb-studio"
-BUNDLE_ID="com.example.aiodbstudio"
+BUNDLE_ID="com.aiodb.studio"
 VERSION="0.1.0"
 BUILD_NUMBER="0.1.0"
 BUILD_DIR="build/ios"
