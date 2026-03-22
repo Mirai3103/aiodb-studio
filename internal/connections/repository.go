@@ -14,6 +14,7 @@ type Repository interface {
 	Save(ctx context.Context, metadata ConnectionMetadata) error
 	GetByID(ctx context.Context, connectionID string) (ConnectionMetadata, error)
 	List(ctx context.Context) ([]ConnectionMetadata, error)
+	DeleteByID(ctx context.Context, connectionID string) error
 }
 
 type SQLiteRepository struct {
@@ -119,6 +120,21 @@ ORDER BY updated_at DESC
 	}
 
 	return results, nil
+}
+
+func (r *SQLiteRepository) DeleteByID(ctx context.Context, connectionID string) error {
+	result, err := r.db.ExecContext(ctx, `DELETE FROM connections WHERE id = ?`, connectionID)
+	if err != nil {
+		return fmt.Errorf("delete connection metadata: %w", err)
+	}
+	rowsAffected, err := result.RowsAffected()
+	if err != nil {
+		return fmt.Errorf("delete connection metadata rows affected: %w", err)
+	}
+	if rowsAffected == 0 {
+		return fmt.Errorf("%w: %s", ErrConnectionNotFound, connectionID)
+	}
+	return nil
 }
 
 type scanner interface {

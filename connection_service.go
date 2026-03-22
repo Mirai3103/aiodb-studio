@@ -47,3 +47,15 @@ func (c *ConnectionService) GetConnection(connectionID string) (connections.Conn
 func (c *ConnectionService) ListConnections() ([]connections.ConnectionDTO, error) {
 	return c.service.ListConnections(context.Background())
 }
+
+func (c *ConnectionService) DeleteConnection(connectionID string) error {
+	return c.service.DeleteConnection(context.Background(), connectionID)
+}
+
+func (c *ConnectionService) TestConnection(req connections.TestConnectionRequest) (connections.TestConnectionResultDTO, error) {
+	return c.service.TestConnection(context.Background(), req)
+}
+
+func (c *ConnectionService) OpenConnection(req connections.OpenConnectionRequest) (connections.OpenConnectionResultDTO, error) {
+	return c.service.OpenConnection(context.Background(), req)
+}

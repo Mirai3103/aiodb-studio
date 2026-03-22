@@ -25,10 +25,18 @@ type SecretStore interface {
 type Service struct {
 	repo    Repository
 	secrets SecretStore
+	tester  ConnectionTester
 }
 
 func NewService(repo Repository, secretStore SecretStore) *Service {
-	return &Service{repo: repo, secrets: secretStore}
+	return NewServiceWithTester(repo, secretStore, NewSQLConnectionTester(5*time.Second))
+}
+
+func NewServiceWithTester(repo Repository, secretStore SecretStore, tester ConnectionTester) *Service {
+	if tester == nil {
+		tester = NewSQLConnectionTester(5 * time.Second)
+	}
+	return &Service{repo: repo, secrets: secretStore, tester: tester}
 }
 
 func (s *Service) SaveConnection(ctx context.Context, req SaveConnectionRequest) (ConnectionDTO, error) {
@@ -167,6 +175,112 @@ func (s *Service) ResolveSecret(ctx context.Context, connectionID string) (strin
 	return value, nil
 }
 
+func (s *Service) DeleteConnection(ctx context.Context, connectionID string) error {
+	id := strings.TrimSpace(connectionID)
+	if id == "" {
+		return fmt.Errorf("%w: connection id is required", ErrInvalidConnection)
+	}
+
+	metadata, err := s.repo.GetByID(ctx, id)
+	if err != nil {
+		return err
+	}
+
+	if metadata.SecretRef != "" {
+		deleteErr := s.secrets.Delete(ctx, metadata.SecretRef)
+		if deleteErr != nil && !errors.Is(deleteErr, secrets.ErrSecretNotFound) {
+			return redactStorageError(deleteErr)
+		}
+	}
+
+	return s.repo.DeleteByID(ctx, id)
+}
+
+func (s *Service) TestConnection(ctx context.Context, req TestConnectionRequest) (TestConnectionResultDTO, error) {
+	input, err := s.resolveRuntimeInput(ctx, req)
+	if err != nil {
+		return TestConnectionResultDTO{}, err
+	}
+
+	if err := validateRuntimeInput(input); err != nil {
+		return TestConnectionResultDTO{}, err
+	}
+
+	if err := s.tester.Test(ctx, input); err != nil {
+		return TestConnectionResultDTO{}, err
+	}
+
+	now := time.Now().UTC().Format(time.RFC3339)
+	return TestConnectionResultDTO{
+		ConnectionID: input.ConnectionID,
+		Driver:       input.Driver,
+		Success:      true,
+		Status:       "success",
+		Message:      "Connection test succeeded.",
+		TestedAt:     now,
+	}, nil
+}
+
+func (s *Service) OpenConnection(ctx context.Context, req OpenConnectionRequest) (OpenConnectionResultDTO, error) {
+	connectionID := strings.TrimSpace(req.ConnectionID)
+	input, err := s.resolveRuntimeInput(ctx, TestConnectionRequest{
+		ConnectionID: connectionID,
+		Name:         strings.TrimSpace(req.Name),
+		Driver:       req.Driver,
+		Host:         req.Host,
+		Port:         req.Port,
+		DatabaseName: req.DatabaseName,
+		Username:     req.Username,
+		SSLMode:      req.SSLMode,
+		Password:     req.Password,
+	})
+	if err != nil {
+		return OpenConnectionResultDTO{}, err
+	}
+
+	if err := validateRuntimeInput(input); err != nil {
+		return OpenConnectionResultDTO{}, err
+	}
+	if err := s.tester.Test(ctx, input); err != nil {
+		return OpenConnectionResultDTO{}, err
+	}
+
+	now := time.Now().UTC().Truncate(time.Second)
+	if connectionID == "" {
+		return OpenConnectionResultDTO{
+			ConnectionID: input.ConnectionID,
+			Name:         displayConnectionName(req.Name, input.DatabaseName),
+			Driver:       input.Driver,
+			Active:       true,
+			Message:      "Connection opened.",
+			OpenedAt:     now.Format(time.RFC3339),
+		}, nil
+	}
+
+	metadata, err := s.repo.GetByID(ctx, connectionID)
+	if err != nil {
+		return OpenConnectionResultDTO{}, err
+	}
+	metadata.LastUsedAt = &now
+	if !now.After(metadata.UpdatedAt) {
+		metadata.UpdatedAt = metadata.UpdatedAt.Add(time.Second)
+	} else {
+		metadata.UpdatedAt = now
+	}
+	if err := s.repo.Save(ctx, metadata); err != nil {
+		return OpenConnectionResultDTO{}, fmt.Errorf("persist opened connection state: %w", err)
+	}
+
+	return OpenConnectionResultDTO{
+		ConnectionID: metadata.ConnectionID,
+		Name:         metadata.Name,
+		Driver:       metadata.Driver,
+		Active:       true,
+		Message:      "Connection opened.",
+		OpenedAt:     now.Format(time.RFC3339),
+	}, nil
+}
+
 func randomID(prefix string) (string, error) {
 	buf := make([]byte, 12)
 	if _, err := rand.Read(buf); err != nil {
@@ -215,6 +329,101 @@ func validateInput(input SaveConnectionInput) error {
 			return fmt.Errorf("%w: databaseName is required for sqlite", ErrInvalidConnection)
 		}
 		// Basic check for SQLite path: shouldn't be just a directory separator or whitespace
+		cleanPath := strings.TrimSpace(input.DatabaseName)
+		if cleanPath == "/" || cleanPath == "\\" || cleanPath == "." {
+			return fmt.Errorf("%w: invalid sqlite database path %q", ErrInvalidConnection, input.DatabaseName)
+		}
+	default:
+		return fmt.Errorf("%w: unsupported driver %q", ErrInvalidConnection, input.Driver)
+	}
+
+	return nil
+}
+
+func (s *Service) resolveRuntimeInput(ctx context.Context, req TestConnectionRequest) (RuntimeConnectionInput, error) {
+	input := RuntimeConnectionInput{
+		ConnectionID: strings.TrimSpace(req.ConnectionID),
+		Driver:       normalizeDriver(strings.TrimSpace(req.Driver)),
+		Host:         strings.TrimSpace(req.Host),
+		Port:         req.Port,
+		DatabaseName: strings.TrimSpace(req.DatabaseName),
+		Username:     strings.TrimSpace(req.Username),
+		SSLMode:      strings.TrimSpace(req.SSLMode),
+		Password:     req.Password,
+	}
+
+	if input.ConnectionID == "" {
+		return input, nil
+	}
+
+	metadata, err := s.repo.GetByID(ctx, input.ConnectionID)
+	if err != nil {
+		return RuntimeConnectionInput{}, err
+	}
+
+	if input.Driver == "" {
+		input.Driver = normalizeDriver(metadata.Driver)
+	}
+	if input.Host == "" {
+		input.Host = strings.TrimSpace(metadata.Host)
+	}
+	if input.Port == 0 {
+		input.Port = metadata.Port
+	}
+	if input.DatabaseName == "" {
+		input.DatabaseName = strings.TrimSpace(metadata.DatabaseName)
+	}
+	if input.Username == "" {
+		input.Username = strings.TrimSpace(metadata.Username)
+	}
+	if input.SSLMode == "" {
+		input.SSLMode = strings.TrimSpace(metadata.SSLMode)
+	}
+	if input.Password == "" && metadata.SecretRef != "" {
+		secretValue, getErr := s.secrets.Get(ctx, metadata.SecretRef)
+		if getErr != nil {
+			return RuntimeConnectionInput{}, redactStorageError(getErr)
+		}
+		input.Password = secretValue
+	}
+
+	return input, nil
+}
+
+func displayConnectionName(name string, databaseName string) string {
+	if trimmed := strings.TrimSpace(name); trimmed != "" {
+		return trimmed
+	}
+	if trimmed := strings.TrimSpace(databaseName); trimmed != "" {
+		return trimmed
+	}
+	return "Connection"
+}
+
+func validateRuntimeInput(input RuntimeConnectionInput) error {
+	input.Driver = normalizeDriver(input.Driver)
+
+	if input.Driver == "" {
+		return fmt.Errorf("%w: driver is required", ErrInvalidConnection)
+	}
+	switch input.Driver {
+	case "postgres", "mysql":
+		if input.Host == "" {
+			return fmt.Errorf("%w: host is required for %s", ErrInvalidConnection, input.Driver)
+		}
+		if input.Port <= 0 || input.Port > 65535 {
+			return fmt.Errorf("%w: port must be between 1 and 65535 for %s", ErrInvalidConnection, input.Driver)
+		}
+		if input.DatabaseName == "" {
+			return fmt.Errorf("%w: databaseName is required for %s", ErrInvalidConnection, input.Driver)
+		}
+		if input.Username == "" {
+			return fmt.Errorf("%w: username is required for %s", ErrInvalidConnection, input.Driver)
+		}
+	case "sqlite":
+		if input.DatabaseName == "" {
+			return fmt.Errorf("%w: databaseName is required for sqlite", ErrInvalidConnection)
+		}
 		cleanPath := strings.TrimSpace(input.DatabaseName)
 		if cleanPath == "/" || cleanPath == "\\" || cleanPath == "." {
 			return fmt.Errorf("%w: invalid sqlite database path %q", ErrInvalidConnection, input.DatabaseName)

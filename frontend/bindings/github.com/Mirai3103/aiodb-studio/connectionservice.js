@@ -12,6 +12,14 @@ import * as connections$0 from "./internal/connections/models.js";
 
 /**
  * @param {string} connectionID
+ * @returns {$CancellablePromise<void>}
+ */
+export function DeleteConnection(connectionID) {
+    return $Call.ByID(301347162, connectionID);
+}
+
+/**
+ * @param {string} connectionID
  * @returns {$CancellablePromise<connections$0.ConnectionDTO>}
  */
 export function GetConnection(connectionID) {
@@ -30,6 +38,16 @@ export function ListConnections() {
 }
 
 /**
+ * @param {connections$0.OpenConnectionRequest} req
+ * @returns {$CancellablePromise<connections$0.OpenConnectionResultDTO>}
+ */
+export function OpenConnection(req) {
+    return $Call.ByID(51886105, req).then(/** @type {($result: any) => any} */(($result) => {
+        return $$createType2($result);
+    }));
+}
+
+/**
  * @param {connections$0.SaveConnectionRequest} req
  * @returns {$CancellablePromise<connections$0.ConnectionDTO>}
  */
@@ -39,6 +57,18 @@ export function SaveConnection(req) {
     }));
 }
 
+/**
+ * @param {connections$0.TestConnectionRequest} req
+ * @returns {$CancellablePromise<connections$0.TestConnectionResultDTO>}
+ */
+export function TestConnection(req) {
+    return $Call.ByID(854926829, req).then(/** @type {($result: any) => any} */(($result) => {
+        return $$createType3($result);
+    }));
+}
+
 // Private type creation functions
 const $$createType0 = connections$0.ConnectionDTO.createFrom;
 const $$createType1 = $Create.Array($$createType0);
+const $$createType2 = connections$0.OpenConnectionResultDTO.createFrom;
+const $$createType3 = connections$0.TestConnectionResultDTO.createFrom;

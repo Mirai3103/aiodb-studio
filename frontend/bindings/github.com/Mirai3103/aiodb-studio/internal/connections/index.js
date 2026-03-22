@@ -4,5 +4,9 @@
 
 export {
     ConnectionDTO,
-    SaveConnectionRequest
+    OpenConnectionRequest,
+    OpenConnectionResultDTO,
+    SaveConnectionRequest,
+    TestConnectionRequest,
+    TestConnectionResultDTO
 } from "./models.js";

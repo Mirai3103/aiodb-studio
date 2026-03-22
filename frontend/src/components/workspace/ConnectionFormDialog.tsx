@@ -1,6 +1,10 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { SaveConnection } from "../../../bindings/github.com/Mirai3103/aiodb-studio/connectionservice.js";
-import { SaveConnectionRequest } from "../../../bindings/github.com/Mirai3103/aiodb-studio/internal/connections/models.js";
+import { OpenConnection, SaveConnection, TestConnection } from "../../../bindings/github.com/Mirai3103/aiodb-studio/connectionservice.js";
+import {
+  OpenConnectionRequest,
+  SaveConnectionRequest,
+  TestConnectionRequest,
+} from "../../../bindings/github.com/Mirai3103/aiodb-studio/internal/connections/models.js";
 import { Button } from "@/components/ui/button";
 import { FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -28,30 +32,37 @@ import {
 type ConnectionFormDialogProps = {
   open: boolean;
   mode?: "create" | "edit";
+  intent?: "manage" | "connect";
   initialConnection?: ConnectionDTO | null;
   onOpenChange: (open: boolean) => void;
   onSaved: (connection: ConnectionDTO) => void;
+  onConnected?: (result: { connectionId: string; name: string }) => void;
 };
 
 
 export function ConnectionFormDialog({
   open,
   mode = "create",
+  intent = "manage",
   initialConnection = null,
   onOpenChange,
   onSaved,
+  onConnected,
 }: ConnectionFormDialogProps) {
   const [form, setForm] = useState<FormState>(initialForm);
   const [errors, setErrors] = useState<FormErrors>({});
   const [isSaving, setIsSaving] = useState(false);
   const [isTesting, setIsTesting] = useState(false);
+  const [isConnecting, setIsConnecting] = useState(false);
   const [testMessage, setTestMessage] = useState<string | null>(null);
+  const [testTone, setTestTone] = useState<"idle" | "success" | "failed">("idle");
   const dialogRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     if (open) {
       setErrors({});
       setTestMessage(null);
+      setTestTone("idle");
       if (mode === "edit" && initialConnection) {
         setForm(buildEditFormState(initialConnection));
       } else {
@@ -108,6 +119,7 @@ export function ConnectionFormDialog({
     setForm((prev) => ({ ...prev, [key]: value }));
     setErrors((prev) => ({ ...prev, [key]: undefined, form: undefined }));
     setTestMessage(null);
+    setTestTone("idle");
   };
 
   const runValidation = (): FormErrors => {
@@ -162,17 +174,38 @@ export function ConnectionFormDialog({
     }
   };
 
-  const onTestConnection = () => {
+  const onTestConnection = async () => {
     const nextErrors = runValidation();
     if (Object.keys(nextErrors).length > 0) {
       focusFirstError(nextErrors);
       return;
     }
+
     setIsTesting(true);
-    setTimeout(() => {
+    setTestMessage(null);
+    setTestTone("idle");
+    try {
+      const request = new TestConnectionRequest({
+        connectionId: mode === "edit" && initialConnection ? initialConnection.connectionId : "",
+        driver: form.driver,
+        host: form.driver === "sqlite" ? "" : form.host.trim(),
+        port: form.driver === "sqlite" ? 0 : Number.parseInt(form.port, 10),
+        databaseName: form.databaseName.trim(),
+        username: form.driver === "sqlite" ? "" : form.username.trim(),
+        sslMode: form.sslMode.trim(),
+        password: form.password,
+      });
+
+      const result = await TestConnection(request);
+      setTestMessage(result.message || "Connection test succeeded.");
+      setTestTone("success");
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Connection test failed.";
+      setTestMessage(message);
+      setTestTone("failed");
+    } finally {
       setIsTesting(false);
-      setTestMessage("Connection testing arrives in Story 1.6. Validation passed.");
-    }, 250);
+    }
   };
 
   const onDriverChange = (value: string) => {
@@ -196,6 +229,7 @@ export function ConnectionFormDialog({
       form: undefined,
     }));
     setTestMessage(null);
+    setTestTone("idle");
   };
 
   const isSqlite = form.driver === "sqlite";
@@ -206,7 +240,7 @@ export function ConnectionFormDialog({
       className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-sm"
       aria-hidden={false}
       onMouseDown={(event) => {
-        if (event.target === event.currentTarget && !isSaving) {
+        if (event.target === event.currentTarget && !isSaving && !isConnecting) {
           onOpenChange(false);
         }
       }}
@@ -234,7 +268,7 @@ export function ConnectionFormDialog({
             size="sm"
             type="button"
             onClick={() => onOpenChange(false)}
-            disabled={isSaving}
+            disabled={isSaving || isConnecting}
           >
             Close
           </Button>
@@ -374,18 +408,71 @@ export function ConnectionFormDialog({
           )}
 
           <FieldError>{errors.form}</FieldError>
-          {testMessage && <p className="text-sm text-emerald-300">{testMessage}</p>}
+          {testMessage && (
+            <p className={`text-sm ${testTone === "failed" ? "text-rose-300" : "text-emerald-300"}`}>
+              {testMessage}
+            </p>
+          )}
+          {intent === "connect" && testTone !== "success" ? (
+            <p className="text-xs text-slate-400">
+              Test this connection first, then open it into the active workspace.
+            </p>
+          ) : null}
 
           <div className="flex items-center justify-end gap-2 pt-1">
             <Button
               type="button"
               variant="outline"
               onClick={onTestConnection}
-              disabled={isSaving || isTesting}
+              disabled={isSaving || isTesting || isConnecting}
             >
               {isTesting ? "Testing..." : "Test Connection"}
             </Button>
-            <Button type="submit" disabled={isSaving || isTesting}>
+            {onConnected ? (
+              <Button
+                type="button"
+                variant="secondary"
+                disabled={isSaving || isTesting || isConnecting || testTone !== "success"}
+                onClick={async () => {
+                  const nextErrors = runValidation();
+                  if (Object.keys(nextErrors).length > 0) {
+                    focusFirstError(nextErrors);
+                    return;
+                  }
+
+                  setIsConnecting(true);
+                  try {
+                    const result = await OpenConnection(
+                      new OpenConnectionRequest({
+                        connectionId: mode === "edit" && initialConnection ? initialConnection.connectionId : "",
+                        name: form.name.trim(),
+                        driver: form.driver,
+                        host: form.driver === "sqlite" ? "" : form.host.trim(),
+                        port: form.driver === "sqlite" ? 0 : Number.parseInt(form.port, 10),
+                        databaseName: form.databaseName.trim(),
+                        username: form.driver === "sqlite" ? "" : form.username.trim(),
+                        sslMode: form.sslMode.trim(),
+                        password: form.password,
+                      }),
+                    );
+                    onConnected({
+                      connectionId: result.connectionId,
+                      name: result.name || form.name.trim() || form.databaseName.trim(),
+                    });
+                    onOpenChange(false);
+                  } catch (error) {
+                    const message = error instanceof Error ? error.message : "Unable to open connection.";
+                    setTestMessage(message);
+                    setTestTone("failed");
+                  } finally {
+                    setIsConnecting(false);
+                  }
+                }}
+              >
+                {isConnecting ? "Opening..." : "Open Connection"}
+              </Button>
+            ) : null}
+            <Button type="submit" disabled={isSaving || isTesting || isConnecting}>
               {isSaving ? "Saving..." : isEdit ? "Save Changes" : "Save Connection"}
             </Button>
           </div>

@@ -23,6 +23,25 @@ export type ConnectionDTO = {
   databaseName: string;
   username?: string;
   sslMode?: string;
+  hasSecret?: boolean;
+};
+
+export type TestConnectionResultDTO = {
+  connectionId?: string;
+  driver: string;
+  success: boolean;
+  status: string;
+  message: string;
+  testedAt: string;
+};
+
+export type OpenConnectionResultDTO = {
+  connectionId: string;
+  name: string;
+  driver: string;
+  active: boolean;
+  message: string;
+  openedAt: string;
 };
 
 export const initialForm: FormState = {
@@ -134,6 +153,18 @@ export function upsertConnectionList(
   next: ConnectionDTO
 ): ConnectionDTO[] {
   return [next, ...current.filter((item) => item.connectionId !== next.connectionId)];
+}
+
+export function removeConnectionFromList(current: ConnectionDTO[], connectionId: string): ConnectionDTO[] {
+  return current.filter((item) => item.connectionId !== connectionId);
+}
+
+export function findConnectionByID(current: ConnectionDTO[], connectionID: string): ConnectionDTO | null {
+  return current.find((item) => item.connectionId === connectionID) ?? null;
+}
+
+export function canOpenConnectionDirectly(connection: Pick<ConnectionDTO, "driver" | "hasSecret">): boolean {
+  return connection.driver === "sqlite" || Boolean(connection.hasSecret);
 }
 
 export function buildEditFormState(connection: ConnectionDTO): FormState {

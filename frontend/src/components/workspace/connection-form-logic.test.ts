@@ -1,9 +1,12 @@
 import { describe, expect, it } from "bun:test";
 import {
   buildEditFormState,
+  canOpenConnectionDirectly,
   defaultPort,
+  findConnectionByID,
   initialForm,
   mapBackendError,
+  removeConnectionFromList,
   upsertConnectionList,
   validateForm,
 } from "./connection-form-logic";
@@ -116,6 +119,42 @@ describe("connection-form-logic", () => {
     const next = upsertConnectionList([], newItem);
     expect(next).toHaveLength(1);
     expect(next[0]?.connectionId).toBe("conn-1");
+  });
+
+  it("removes only the targeted connection from the list", () => {
+    const initial = [
+      { connectionId: "conn-1", name: "One", driver: "postgres", host: "localhost", databaseName: "db1" },
+      { connectionId: "conn-2", name: "Two", driver: "mysql", host: "127.0.0.1", databaseName: "db2" },
+      { connectionId: "conn-3", name: "Three", driver: "sqlite", host: "", databaseName: "/tmp/db3.sqlite" },
+    ];
+
+    const next = removeConnectionFromList(initial, "conn-2");
+    expect(next).toHaveLength(2);
+    expect(next.map((item) => item.connectionId)).toEqual(["conn-1", "conn-3"]);
+  });
+
+  it("keeps list unchanged when deleting unknown connection id", () => {
+    const initial = [
+      { connectionId: "conn-1", name: "One", driver: "postgres", host: "localhost", databaseName: "db1" },
+    ];
+    const next = removeConnectionFromList(initial, "conn-missing");
+    expect(next).toEqual(initial);
+  });
+
+  it("finds the active connection by id", () => {
+    const connections = [
+      { connectionId: "conn-1", name: "One", driver: "postgres", host: "localhost", databaseName: "db1" },
+      { connectionId: "conn-2", name: "Two", driver: "mysql", host: "127.0.0.1", databaseName: "db2" },
+    ];
+
+    expect(findConnectionByID(connections, "conn-2")?.name).toBe("Two");
+    expect(findConnectionByID(connections, "missing")).toBeNull();
+  });
+
+  it("opens sqlite or saved-secret connections directly", () => {
+    expect(canOpenConnectionDirectly({ driver: "sqlite", hasSecret: false })).toBe(true);
+    expect(canOpenConnectionDirectly({ driver: "postgres", hasSecret: true })).toBe(true);
+    expect(canOpenConnectionDirectly({ driver: "mysql", hasSecret: false })).toBe(false);
   });
 
   it("provides engine default ports", () => {

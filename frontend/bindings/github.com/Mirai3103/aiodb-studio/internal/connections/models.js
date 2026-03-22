@@ -96,6 +96,13 @@ export class ConnectionDTO {
              */
             this["updatedAt"] = "";
         }
+        if (!("hasSecret" in $$source)) {
+            /**
+             * @member
+             * @type {boolean}
+             */
+            this["hasSecret"] = false;
+        }
 
         Object.assign(this, $$source);
     }
@@ -108,6 +115,153 @@ export class ConnectionDTO {
     static createFrom($$source = {}) {
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         return new ConnectionDTO(/** @type {Partial<ConnectionDTO>} */($$parsedSource));
+    }
+}
+
+export class OpenConnectionRequest {
+    /**
+     * Creates a new OpenConnectionRequest instance.
+     * @param {Partial<OpenConnectionRequest>} [$$source = {}] - The source object to create the OpenConnectionRequest.
+     */
+    constructor($$source = {}) {
+        if (/** @type {any} */(false)) {
+            /**
+             * @member
+             * @type {string | undefined}
+             */
+            this["connectionId"] = undefined;
+        }
+        if (/** @type {any} */(false)) {
+            /**
+             * @member
+             * @type {string | undefined}
+             */
+            this["name"] = undefined;
+        }
+        if (!("driver" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["driver"] = "";
+        }
+        if (!("host" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["host"] = "";
+        }
+        if (!("port" in $$source)) {
+            /**
+             * @member
+             * @type {number}
+             */
+            this["port"] = 0;
+        }
+        if (!("databaseName" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["databaseName"] = "";
+        }
+        if (!("username" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["username"] = "";
+        }
+        if (!("sslMode" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["sslMode"] = "";
+        }
+        if (!("password" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["password"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new OpenConnectionRequest instance from a string or object.
+     * @param {any} [$$source = {}]
+     * @returns {OpenConnectionRequest}
+     */
+    static createFrom($$source = {}) {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new OpenConnectionRequest(/** @type {Partial<OpenConnectionRequest>} */($$parsedSource));
+    }
+}
+
+export class OpenConnectionResultDTO {
+    /**
+     * Creates a new OpenConnectionResultDTO instance.
+     * @param {Partial<OpenConnectionResultDTO>} [$$source = {}] - The source object to create the OpenConnectionResultDTO.
+     */
+    constructor($$source = {}) {
+        if (!("connectionId" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["connectionId"] = "";
+        }
+        if (!("name" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["name"] = "";
+        }
+        if (!("driver" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["driver"] = "";
+        }
+        if (!("active" in $$source)) {
+            /**
+             * @member
+             * @type {boolean}
+             */
+            this["active"] = false;
+        }
+        if (!("message" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["message"] = "";
+        }
+        if (!("openedAt" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["openedAt"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new OpenConnectionResultDTO instance from a string or object.
+     * @param {any} [$$source = {}]
+     * @returns {OpenConnectionResultDTO}
+     */
+    static createFrom($$source = {}) {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new OpenConnectionResultDTO(/** @type {Partial<OpenConnectionResultDTO>} */($$parsedSource));
     }
 }
 
@@ -199,5 +353,152 @@ export class SaveConnectionRequest {
     static createFrom($$source = {}) {
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         return new SaveConnectionRequest(/** @type {Partial<SaveConnectionRequest>} */($$parsedSource));
+    }
+}
+
+export class TestConnectionRequest {
+    /**
+     * Creates a new TestConnectionRequest instance.
+     * @param {Partial<TestConnectionRequest>} [$$source = {}] - The source object to create the TestConnectionRequest.
+     */
+    constructor($$source = {}) {
+        if (/** @type {any} */(false)) {
+            /**
+             * @member
+             * @type {string | undefined}
+             */
+            this["connectionId"] = undefined;
+        }
+        if (/** @type {any} */(false)) {
+            /**
+             * @member
+             * @type {string | undefined}
+             */
+            this["name"] = undefined;
+        }
+        if (!("driver" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["driver"] = "";
+        }
+        if (!("host" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["host"] = "";
+        }
+        if (!("port" in $$source)) {
+            /**
+             * @member
+             * @type {number}
+             */
+            this["port"] = 0;
+        }
+        if (!("databaseName" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["databaseName"] = "";
+        }
+        if (!("username" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["username"] = "";
+        }
+        if (!("sslMode" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["sslMode"] = "";
+        }
+        if (!("password" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["password"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new TestConnectionRequest instance from a string or object.
+     * @param {any} [$$source = {}]
+     * @returns {TestConnectionRequest}
+     */
+    static createFrom($$source = {}) {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new TestConnectionRequest(/** @type {Partial<TestConnectionRequest>} */($$parsedSource));
+    }
+}
+
+export class TestConnectionResultDTO {
+    /**
+     * Creates a new TestConnectionResultDTO instance.
+     * @param {Partial<TestConnectionResultDTO>} [$$source = {}] - The source object to create the TestConnectionResultDTO.
+     */
+    constructor($$source = {}) {
+        if (/** @type {any} */(false)) {
+            /**
+             * @member
+             * @type {string | undefined}
+             */
+            this["connectionId"] = undefined;
+        }
+        if (!("driver" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["driver"] = "";
+        }
+        if (!("success" in $$source)) {
+            /**
+             * @member
+             * @type {boolean}
+             */
+            this["success"] = false;
+        }
+        if (!("status" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["status"] = "";
+        }
+        if (!("message" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["message"] = "";
+        }
+        if (!("testedAt" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["testedAt"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new TestConnectionResultDTO instance from a string or object.
+     * @param {any} [$$source = {}]
+     * @returns {TestConnectionResultDTO}
+     */
+    static createFrom($$source = {}) {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new TestConnectionResultDTO(/** @type {Partial<TestConnectionResultDTO>} */($$parsedSource));
     }
 }
