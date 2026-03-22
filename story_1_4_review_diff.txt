@@ -1,0 +1,1378 @@
+diff --git a/_bmad-output/implementation-artifacts/sprint-status.yaml b/_bmad-output/implementation-artifacts/sprint-status.yaml
+index f404603..c362924 100644
+--- a/_bmad-output/implementation-artifacts/sprint-status.yaml
++++ b/_bmad-output/implementation-artifacts/sprint-status.yaml
+@@ -35,7 +35,7 @@
+ # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
+ 
+ generated: 2026-03-21 22:02:23 +0700
+-last_updated: 2026-03-22 09:47:56 +0700
++last_updated: 2026-03-22 11:54:55 +0700
+ project: aiodb-studio
+ project_key: NOKEY
+ tracking_system: file-system
+@@ -44,9 +44,9 @@ story_location: "{project-root}/_bmad-output/implementation-artifacts"
+ development_status:
+   epic-1: in-progress
+   1-1-productize-the-desktop-shell: done
+-  1-2-persist-secure-connection-definitions: review
+-  1-3-create-new-database-connections: backlog
+-  1-4-edit-existing-database-connections: backlog
++  1-2-persist-secure-connection-definitions: done
++  1-3-create-new-database-connections: done
++  1-4-edit-existing-database-connections: review
+   1-5-delete-saved-database-connections: backlog
+   1-6-test-and-open-a-connection-with-clear-feedback: backlog
+   1-7-reopen-favorite-and-recent-connections: backlog
+diff --git a/frontend/src/routes/index.tsx b/frontend/src/routes/index.tsx
+index 5bd5690..d9e08b9 100644
+--- a/frontend/src/routes/index.tsx
++++ b/frontend/src/routes/index.tsx
+@@ -1,26 +1,16 @@
+ import { createFileRoute } from "@tanstack/react-router";
++import { useEffect, useState } from "react";
++import { ListConnections } from "../../bindings/github.com/Mirai3103/aiodb-studio/connectionservice.js";
+ 
+ import { Button } from "@/components/ui/button";
+ import { Kbd, KbdGroup } from "@/components/ui/kbd";
+ import { Separator } from "@/components/ui/separator";
+-
+-const pinnedConnections = [
+-  {
+-    name: "Local PostgreSQL",
+-    engine: "PostgreSQL",
+-    detail: "Ready for your first saved connection",
+-  },
+-  {
+-    name: "Team MySQL",
+-    engine: "MySQL",
+-    detail: "Slot reserved for shared environment access",
+-  },
+-  {
+-    name: "Embedded SQLite",
+-    engine: "SQLite",
+-    detail: "Local files stay one click away",
+-  },
+-];
++import { ConnectionFormDialog } from "@/components/workspace/ConnectionFormDialog";
++import { ConnectionList } from "@/components/workspace/ConnectionList";
++import {
++  type ConnectionDTO,
++  upsertConnectionList,
++} from "@/components/workspace/connection-form-logic";
+ 
+ const workspaceSurfaces = [
+   {
+@@ -48,6 +38,35 @@ export const Route = createFileRoute("/")({
+ });
+ 
+ function WorkspaceRoute() {
++  const [isCreateOpen, setIsCreateOpen] = useState(false);
++  const [dialogMode, setDialogMode] = useState<"create" | "edit">("create");
++  const [selectedConnection, setSelectedConnection] = useState<ConnectionDTO | null>(null);
++  const [connections, setConnections] = useState<ConnectionDTO[]>([]);
++  const [isLoadingConnections, setIsLoadingConnections] = useState(true);
++  const [connectionsError, setConnectionsError] = useState<string | null>(null);
++
++  const loadConnections = async () => {
++    setIsLoadingConnections(true);
++    setConnectionsError(null);
++    try {
++      const results = await ListConnections();
++      if (Array.isArray(results)) {
++        setConnections(results as ConnectionDTO[]);
++      } else {
++        setConnections([]);
++      }
++    } catch (error) {
++      const message = error instanceof Error ? error.message : "Unable to load saved connections.";
++      setConnectionsError(message);
++    } finally {
++      setIsLoadingConnections(false);
++    }
++  };
++
++  useEffect(() => {
++    void loadConnections();
++  }, []);
++
+   return (
+     <div className="min-h-dvh bg-[radial-gradient(circle_at_top_left,rgba(103,232,249,0.12),transparent_28%),radial-gradient(circle_at_top_right,rgba(34,197,94,0.08),transparent_26%),linear-gradient(180deg,rgba(15,23,42,1),rgba(3,7,18,1))]">
+       <div className="mx-auto flex min-h-dvh max-w-[1800px] flex-col px-4 py-4 text-slate-100 lg:px-6">
+@@ -64,7 +83,15 @@ function WorkspaceRoute() {
+           </div>
+ 
+           <div className="flex flex-wrap items-center gap-2">
+-            <Button size="sm" className="bg-cyan-300 text-slate-950 hover:bg-cyan-200">
++            <Button
++              size="sm"
++              className="bg-cyan-300 text-slate-950 hover:bg-cyan-200"
++              onClick={() => {
++                setDialogMode("create");
++                setSelectedConnection(null);
++                setIsCreateOpen(true);
++              }}
++            >
+               Create Connection
+             </Button>
+             <Button size="sm" variant="outline" className="border-white/15 bg-white/5 text-slate-100 hover:bg-white/10">
+@@ -88,28 +115,16 @@ function WorkspaceRoute() {
+ 
+                 <Separator className="my-4 bg-white/10" />
+ 
+-                <div className="space-y-3">
+-                  {pinnedConnections.length > 0 ? (
+-                    pinnedConnections.map((connection) => (
+-                      <div
+-                        key={connection.name}
+-                        className="rounded-2xl border border-white/8 bg-white/[0.04] px-3 py-3 transition-colors hover:bg-white/[0.07]"
+-                      >
+-                        <div className="flex items-center justify-between gap-3">
+-                          <h2 className="text-sm font-medium text-white">{connection.name}</h2>
+-                          <span className="rounded-full border border-white/10 bg-slate-900/70 px-2 py-1 text-[11px] uppercase tracking-[0.18em] text-cyan-200/80">
+-                            {connection.engine}
+-                          </span>
+-                        </div>
+-                        <p className="mt-2 text-xs leading-5 text-slate-400">{connection.detail}</p>
+-                      </div>
+-                    ))
+-                  ) : (
+-                    <div className="rounded-2xl border border-dashed border-white/10 px-4 py-8 text-center">
+-                      <p className="text-sm text-slate-500 italic">No saved connections yet.</p>
+-                    </div>
+-                  )}
+-                </div>
++                <ConnectionList
++                  connections={connections}
++                  isLoading={isLoadingConnections}
++                  errorMessage={connectionsError}
++                  onEdit={(connection) => {
++                    setDialogMode("edit");
++                    setSelectedConnection(connection as ConnectionDTO);
++                    setIsCreateOpen(true);
++                  }}
++                />
+               </section>
+ 
+               <section className="flex flex-1 flex-col">
+@@ -198,6 +213,24 @@ function WorkspaceRoute() {
+           </main>
+         </div>
+       </div>
++
++      <ConnectionFormDialog
++        open={isCreateOpen}
++        mode={dialogMode}
++        initialConnection={selectedConnection}
++        onOpenChange={(open) => {
++          setIsCreateOpen(open);
++          if (!open) {
++            setDialogMode("create");
++            setSelectedConnection(null);
++          }
++        }}
++        onSaved={(savedConnection) => {
++          setConnections((prev) => upsertConnectionList(prev, savedConnection));
++          setConnectionsError(null);
++          setIsLoadingConnections(false);
++        }}
++      />
+     </div>
+   );
+ }
+diff --git a/internal/connections/service.go b/internal/connections/service.go
+index b99ecd4..8f8d70a 100644
+--- a/internal/connections/service.go
++++ b/internal/connections/service.go
+@@ -35,7 +35,7 @@ func (s *Service) SaveConnection(ctx context.Context, req SaveConnectionRequest)
+ 	input := SaveConnectionInput{
+ 		ConnectionID:   strings.TrimSpace(req.ConnectionID),
+ 		Name:           strings.TrimSpace(req.Name),
+-		Driver:         strings.TrimSpace(req.Driver),
++		Driver:         normalizeDriver(strings.TrimSpace(req.Driver)),
+ 		Host:           strings.TrimSpace(req.Host),
+ 		Port:           req.Port,
+ 		DatabaseName:   strings.TrimSpace(req.DatabaseName),
+@@ -60,6 +60,9 @@ func (s *Service) save(ctx context.Context, input SaveConnectionInput) (Connecti
+ 	if input.Driver == "" {
+ 		return ConnectionMetadata{}, fmt.Errorf("%w: driver is required", ErrInvalidConnection)
+ 	}
++	if err := validateInput(input); err != nil {
++		return ConnectionMetadata{}, err
++	}
+ 	if input.RememberSecret && strings.TrimSpace(input.Password) == "" {
+ 		return ConnectionMetadata{}, fmt.Errorf("%w: password is required when rememberSecret is true", ErrInvalidConnection)
+ 	}
+@@ -102,6 +105,9 @@ func (s *Service) save(ctx context.Context, input SaveConnectionInput) (Connecti
+ 	existing, err := s.repo.GetByID(ctx, metadata.ConnectionID)
+ 	if err == nil {
+ 		metadata.CreatedAt = existing.CreatedAt
++		if metadata.UpdatedAt.Unix() <= existing.UpdatedAt.Unix() {
++			metadata.UpdatedAt = existing.UpdatedAt.Add(time.Second)
++		}
+ 		if metadata.SecretRef == "" {
+ 			metadata.SecretRef = existing.SecretRef
+ 		}
+@@ -162,3 +168,50 @@ func randomID(prefix string) (string, error) {
+ func redactStorageError(err error) error {
+ 	return fmt.Errorf("secure storage operation failed")
+ }
++
++func normalizeDriver(driver string) string {
++	value := strings.ToLower(strings.TrimSpace(driver))
++	switch value {
++	case "postgres", "postgresql":
++		return "postgres"
++	case "mysql", "sqlite":
++		return value
++	default:
++		return value
++	}
++}
++
++func validateInput(input SaveConnectionInput) error {
++	if input.Name == "" {
++		return fmt.Errorf("%w: name is required", ErrInvalidConnection)
++	}
++
++	switch input.Driver {
++	case "postgres", "mysql":
++		if input.Host == "" {
++			return fmt.Errorf("%w: host is required for %s", ErrInvalidConnection, input.Driver)
++		}
++		if input.Port <= 0 || input.Port > 65535 {
++			return fmt.Errorf("%w: port must be between 1 and 65535 for %s", ErrInvalidConnection, input.Driver)
++		}
++		if input.DatabaseName == "" {
++			return fmt.Errorf("%w: databaseName is required for %s", ErrInvalidConnection, input.Driver)
++		}
++		if input.Username == "" {
++			return fmt.Errorf("%w: username is required for %s", ErrInvalidConnection, input.Driver)
++		}
++	case "sqlite":
++		if input.DatabaseName == "" {
++			return fmt.Errorf("%w: databaseName is required for sqlite", ErrInvalidConnection)
++		}
++		// Basic check for SQLite path: shouldn't be just a directory separator or whitespace
++		cleanPath := strings.TrimSpace(input.DatabaseName)
++		if cleanPath == "/" || cleanPath == "\\" || cleanPath == "." {
++			return fmt.Errorf("%w: invalid sqlite database path %q", ErrInvalidConnection, input.DatabaseName)
++		}
++	default:
++		return fmt.Errorf("%w: unsupported driver %q", ErrInvalidConnection, input.Driver)
++	}
++
++	return nil
++}
+diff --git a/internal/connections/service_test.go b/internal/connections/service_test.go
+index 7c6f7b4..cc12c23 100644
+--- a/internal/connections/service_test.go
++++ b/internal/connections/service_test.go
+@@ -82,6 +82,10 @@ func TestServiceRedactsSecretFromErrors(t *testing.T) {
+ 	_, err = svc.SaveConnection(context.Background(), SaveConnectionRequest{
+ 		Name:           "Conn",
+ 		Driver:         "postgres",
++		Host:           "localhost",
++		Port:           5432,
++		DatabaseName:   "postgres",
++		Username:       "dev",
+ 		RememberSecret: true,
+ 		Password:       "super-secret",
+ 	})
+@@ -98,6 +102,269 @@ func TestServiceRedactsSecretFromErrors(t *testing.T) {
+ 	}
+ }
+ 
++func TestServiceRejectsUnsupportedDriver(t *testing.T) {
++	svc := NewService(newInMemoryRepository(), secrets.NewInMemoryStore())
++
++	_, err := svc.SaveConnection(context.Background(), SaveConnectionRequest{
++		Name:         "Unsupported",
++		Driver:       "oracle",
++		Host:         "localhost",
++		Port:         1521,
++		DatabaseName: "xe",
++		Username:     "dev",
++	})
++	if err == nil {
++		t.Fatal("expected validation error for unsupported driver")
++	}
++	if !errors.Is(err, ErrInvalidConnection) {
++		t.Fatalf("expected ErrInvalidConnection, got %v", err)
++	}
++}
++
++func TestServiceRequiresEngineSpecificFields(t *testing.T) {
++	tests := []struct {
++		name    string
++		req     SaveConnectionRequest
++		wantErr bool
++	}{
++		{
++			name: "requires name",
++			req: SaveConnectionRequest{
++				Driver:       "postgres",
++				Host:         "localhost",
++				Port:         5432,
++				DatabaseName: "postgres",
++				Username:     "dev",
++			},
++			wantErr: true,
++		},
++		{
++			name: "postgres requires host",
++			req: SaveConnectionRequest{
++				Name:         "PG Local",
++				Driver:       "postgres",
++				Port:         5432,
++				DatabaseName: "postgres",
++				Username:     "dev",
++			},
++			wantErr: true,
++		},
++		{
++			name: "mysql requires port",
++			req: SaveConnectionRequest{
++				Name:         "MySQL Local",
++				Driver:       "mysql",
++				Host:         "127.0.0.1",
++				DatabaseName: "mysql",
++				Username:     "dev",
++			},
++			wantErr: true,
++		},
++		{
++			name: "postgres invalid port high",
++			req: SaveConnectionRequest{
++				Name:         "PG Local",
++				Driver:       "postgres",
++				Host:         "localhost",
++				Port:         70000,
++				DatabaseName: "postgres",
++				Username:     "dev",
++			},
++			wantErr: true,
++		},
++		{
++			name: "sqlite requires database name",
++			req: SaveConnectionRequest{
++				Name:   "SQLite",
++				Driver: "sqlite",
++			},
++			wantErr: true,
++		},
++		{
++			name: "sqlite invalid path",
++			req: SaveConnectionRequest{
++				Name:         "SQLite Invalid",
++				Driver:       "sqlite",
++				DatabaseName: "/",
++			},
++			wantErr: true,
++		},
++		{
++			name: "sqlite valid without host port username",
++			req: SaveConnectionRequest{
++				Name:         "SQLite Valid",
++				Driver:       "sqlite",
++				DatabaseName: "/tmp/data.db",
++			},
++			wantErr: false,
++		},
++		{
++			name: "postgres valid",
++			req: SaveConnectionRequest{
++				Name:         "PG Valid",
++				Driver:       "postgres",
++				Host:         "localhost",
++				Port:         5432,
++				DatabaseName: "postgres",
++				Username:     "dev",
++			},
++			wantErr: false,
++		},
++	}
++
++	svc := NewService(newInMemoryRepository(), secrets.NewInMemoryStore())
++
++	for _, tt := range tests {
++		t.Run(tt.name, func(t *testing.T) {
++			_, err := svc.SaveConnection(context.Background(), tt.req)
++			if tt.wantErr && err == nil {
++				t.Fatal("expected validation error")
++			}
++			if !tt.wantErr && err != nil {
++				t.Fatalf("expected success, got error: %v", err)
++			}
++		})
++	}
++}
++
++func TestServiceUpdatePreservesCreatedAtAndSupportsSecretBehaviors(t *testing.T) {
++	dbPath := filepath.Join(t.TempDir(), "app-state.db")
++	state, err := appstate.Open(dbPath)
++	if err != nil {
++		t.Fatalf("open appstate failed: %v", err)
++	}
++	t.Cleanup(func() { _ = state.Close() })
++
++	repo := NewSQLiteRepository(state.SQL())
++	secretStore := secrets.NewInMemoryStore()
++	svc := NewService(repo, secretStore)
++
++	created, err := svc.SaveConnection(context.Background(), SaveConnectionRequest{
++		Name:           "Primary DB",
++		Driver:         "postgres",
++		Host:           "localhost",
++		Port:           5432,
++		DatabaseName:   "postgres",
++		Username:       "dev",
++		Password:       "initial-secret",
++		RememberSecret: true,
++	})
++	if err != nil {
++		t.Fatalf("initial save failed: %v", err)
++	}
++
++	before, err := repo.GetByID(context.Background(), created.ConnectionID)
++	if err != nil {
++		t.Fatalf("load metadata before update failed: %v", err)
++	}
++	if before.SecretRef == "" {
++		t.Fatal("expected initial secret reference")
++	}
++
++	updatedWithoutNewPassword, err := svc.SaveConnection(context.Background(), SaveConnectionRequest{
++		ConnectionID:   created.ConnectionID,
++		Name:           "Primary DB - Renamed",
++		Driver:         "postgres",
++		Host:           "127.0.0.1",
++		Port:           5433,
++		DatabaseName:   "appdb",
++		Username:       "app_user",
++		SSLMode:        "require",
++		RememberSecret: false,
++	})
++	if err != nil {
++		t.Fatalf("update without new password failed: %v", err)
++	}
++
++	afterFirstUpdate, err := repo.GetByID(context.Background(), created.ConnectionID)
++	if err != nil {
++		t.Fatalf("load metadata after first update failed: %v", err)
++	}
++
++	if !afterFirstUpdate.CreatedAt.Equal(before.CreatedAt) {
++		t.Fatalf("expected createdAt to be preserved: before=%s after=%s", before.CreatedAt, afterFirstUpdate.CreatedAt)
++	}
++	if !afterFirstUpdate.UpdatedAt.After(before.UpdatedAt) {
++		t.Fatalf("expected updatedAt to advance: before=%s after=%s", before.UpdatedAt, afterFirstUpdate.UpdatedAt)
++	}
++	if afterFirstUpdate.SecretRef != before.SecretRef {
++		t.Fatalf("expected existing secretRef to be retained when no new password is provided")
++	}
++	if updatedWithoutNewPassword.Name != "Primary DB - Renamed" {
++		t.Fatalf("expected updated name, got %q", updatedWithoutNewPassword.Name)
++	}
++	if updatedWithoutNewPassword.Port != 5433 {
++		t.Fatalf("expected updated port, got %d", updatedWithoutNewPassword.Port)
++	}
++
++	updatedWithNewPassword, err := svc.SaveConnection(context.Background(), SaveConnectionRequest{
++		ConnectionID:   created.ConnectionID,
++		Name:           "Primary DB - Renamed",
++		Driver:         "postgres",
++		Host:           "127.0.0.1",
++		Port:           5433,
++		DatabaseName:   "appdb",
++		Username:       "app_user",
++		SSLMode:        "require",
++		Password:       "rotated-secret",
++		RememberSecret: true,
++	})
++	if err != nil {
++		t.Fatalf("update with new password failed: %v", err)
++	}
++
++	afterSecondUpdate, err := repo.GetByID(context.Background(), created.ConnectionID)
++	if err != nil {
++		t.Fatalf("load metadata after second update failed: %v", err)
++	}
++
++	if afterSecondUpdate.SecretRef == "" {
++		t.Fatal("expected secretRef after password rotation")
++	}
++	if afterSecondUpdate.SecretRef == before.SecretRef {
++		t.Fatal("expected secretRef to rotate when a new password is stored")
++	}
++	rotatedSecret, err := secretStore.Get(context.Background(), afterSecondUpdate.SecretRef)
++	if err != nil {
++		t.Fatalf("expected rotated secret in store: %v", err)
++	}
++	if rotatedSecret != "rotated-secret" {
++		t.Fatalf("expected rotated secret value, got %q", rotatedSecret)
++	}
++	if updatedWithNewPassword.SecretRef != "" {
++		t.Fatal("dto must not expose secretRef")
++	}
++}
++
++type inMemoryRepository struct {
++	items map[string]ConnectionMetadata
++}
++
++func newInMemoryRepository() *inMemoryRepository {
++	return &inMemoryRepository{items: map[string]ConnectionMetadata{}}
++}
++
++func (r *inMemoryRepository) Save(_ context.Context, metadata ConnectionMetadata) error {
++	r.items[metadata.ConnectionID] = metadata
++	return nil
++}
++
++func (r *inMemoryRepository) GetByID(_ context.Context, connectionID string) (ConnectionMetadata, error) {
++	item, ok := r.items[connectionID]
++	if !ok {
++		return ConnectionMetadata{}, ErrConnectionNotFound
++	}
++	return item, nil
++}
++
++func (r *inMemoryRepository) List(_ context.Context) ([]ConnectionMetadata, error) {
++	out := make([]ConnectionMetadata, 0, len(r.items))
++	for _, item := range r.items {
++		out = append(out, item)
++	}
++	return out, nil
++}
++
+ type failingStore struct{ err error }
+ 
+ func (f failingStore) Set(context.Context, string, string) error   { return f.err }
+diff --git a/frontend/src/components/workspace/ConnectionFormDialog.tsx b/frontend/src/components/workspace/ConnectionFormDialog.tsx
+new file mode 100644
+index 0000000..b28b478
+--- /dev/null
++++ b/frontend/src/components/workspace/ConnectionFormDialog.tsx
+@@ -0,0 +1,396 @@
++import { useEffect, useRef, useState, type FormEvent } from "react";
++import { SaveConnection } from "../../../bindings/github.com/Mirai3103/aiodb-studio/connectionservice.js";
++import { SaveConnectionRequest } from "../../../bindings/github.com/Mirai3103/aiodb-studio/internal/connections/models.js";
++import { Button } from "@/components/ui/button";
++import { FieldError, FieldLabel } from "@/components/ui/field";
++import { Input } from "@/components/ui/input";
++import {
++  Select,
++  SelectContent,
++  SelectItem,
++  SelectTrigger,
++  SelectValue,
++} from "@/components/ui/select";
++import {
++  buildEditFormState,
++  defaultPort,
++  fieldID,
++  firstFieldError,
++  initialForm,
++  mapBackendError,
++  type ConnectionDTO,
++  type ConnectionDriver,
++  type FormErrors,
++  type FormState,
++  validateForm,
++} from "@/components/workspace/connection-form-logic";
++
++type ConnectionFormDialogProps = {
++  open: boolean;
++  mode?: "create" | "edit";
++  initialConnection?: ConnectionDTO | null;
++  onOpenChange: (open: boolean) => void;
++  onSaved: (connection: ConnectionDTO) => void;
++};
++
++
++export function ConnectionFormDialog({
++  open,
++  mode = "create",
++  initialConnection = null,
++  onOpenChange,
++  onSaved,
++}: ConnectionFormDialogProps) {
++  const [form, setForm] = useState<FormState>(initialForm);
++  const [errors, setErrors] = useState<FormErrors>({});
++  const [isSaving, setIsSaving] = useState(false);
++  const [isTesting, setIsTesting] = useState(false);
++  const [testMessage, setTestMessage] = useState<string | null>(null);
++  const dialogRef = useRef<HTMLDivElement | null>(null);
++
++  useEffect(() => {
++    if (open) {
++      setErrors({});
++      setTestMessage(null);
++      if (mode === "edit" && initialConnection) {
++        setForm(buildEditFormState(initialConnection));
++      } else {
++        setForm(initialForm);
++      }
++      setTimeout(() => {
++        const input = document.getElementById("connection-name");
++        if (input instanceof HTMLElement) {
++          input.focus();
++        }
++      }, 0);
++      return;
++    }
++    setForm(initialForm);
++  }, [open, initialConnection, mode]);
++
++  useEffect(() => {
++    if (!open || !dialogRef.current) return;
++
++    const onKeyDown = (event: KeyboardEvent) => {
++      if (event.key === "Escape") {
++        event.preventDefault();
++        onOpenChange(false);
++        return;
++      }
++
++      if (event.key !== "Tab") return;
++
++      const focusables = dialogRef.current?.querySelectorAll<HTMLElement>(
++        "button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex='-1'])"
++      );
++      if (!focusables || focusables.length === 0) return;
++
++      const first = focusables[0];
++      const last = focusables[focusables.length - 1];
++      const active = document.activeElement as HTMLElement | null;
++
++      if (!event.shiftKey && active === last) {
++        event.preventDefault();
++        first.focus();
++      } else if (event.shiftKey && active === first) {
++        event.preventDefault();
++        last.focus();
++      }
++    };
++
++    document.addEventListener("keydown", onKeyDown);
++    return () => document.removeEventListener("keydown", onKeyDown);
++  }, [open, onOpenChange]);
++
++  if (!open) return null;
++
++  const setField = <K extends keyof FormState>(key: K, value: FormState[K]) => {
++    setForm((prev) => ({ ...prev, [key]: value }));
++    setErrors((prev) => ({ ...prev, [key]: undefined, form: undefined }));
++    setTestMessage(null);
++  };
++
++  const runValidation = (): FormErrors => {
++    const nextErrors = validateForm(form);
++    setErrors(nextErrors);
++    return nextErrors;
++  };
++
++  const focusFirstError = (nextErrors: FormErrors) => {
++    const firstError = firstFieldError(nextErrors);
++    if (!firstError) return;
++    const id = fieldID(firstError);
++    if (!id) return;
++    const element = document.getElementById(id);
++    if (element instanceof HTMLElement) {
++      element.focus();
++    }
++  };
++
++  const onSubmit = async (event: FormEvent<HTMLFormElement>) => {
++    event.preventDefault();
++    const nextErrors = runValidation();
++    if (Object.keys(nextErrors).length > 0) {
++      focusFirstError(nextErrors);
++      return;
++    }
++
++    setIsSaving(true);
++    try {
++      const request = new SaveConnectionRequest({
++        connectionId: mode === "edit" && initialConnection ? initialConnection.connectionId : "",
++        name: form.name.trim(),
++        driver: form.driver,
++        host: form.driver === "sqlite" ? "" : form.host.trim(),
++        port: form.driver === "sqlite" ? 0 : Number.parseInt(form.port, 10),
++        databaseName: form.databaseName.trim(),
++        username: form.driver === "sqlite" ? "" : form.username.trim(),
++        sslMode: form.sslMode.trim(),
++        password: form.password,
++        rememberSecret: form.rememberSecret && form.driver !== "sqlite",
++      });
++      const saved = (await SaveConnection(request)) as ConnectionDTO;
++      onSaved(saved);
++      onOpenChange(false);
++    } catch (error) {
++      const message = error instanceof Error ? error.message : "Unable to save connection.";
++      const mapped = mapBackendError(message);
++      setErrors(mapped);
++      focusFirstError(mapped);
++    } finally {
++      setIsSaving(false);
++    }
++  };
++
++  const onTestConnection = () => {
++    const nextErrors = runValidation();
++    if (Object.keys(nextErrors).length > 0) {
++      focusFirstError(nextErrors);
++      return;
++    }
++    setIsTesting(true);
++    setTimeout(() => {
++      setIsTesting(false);
++      setTestMessage("Connection testing arrives in Story 1.6. Validation passed.");
++    }, 250);
++  };
++
++  const onDriverChange = (value: string) => {
++    const nextDriver = value as ConnectionDriver;
++    setForm((prev) => ({
++      ...prev,
++      driver: nextDriver,
++      port: defaultPort(nextDriver),
++      host: nextDriver === "sqlite" ? "" : prev.host,
++      username: nextDriver === "sqlite" ? "" : prev.username,
++      password: nextDriver === "sqlite" ? "" : prev.password,
++      rememberSecret: nextDriver === "sqlite" ? false : prev.rememberSecret,
++    }));
++    setErrors((prev) => ({
++      ...prev,
++      driver: undefined,
++      host: undefined,
++      port: undefined,
++      username: undefined,
++      password: undefined,
++      form: undefined,
++    }));
++    setTestMessage(null);
++  };
++
++  const isSqlite = form.driver === "sqlite";
++  const isEdit = mode === "edit";
++
++  return (
++    <div
++      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-sm"
++      aria-hidden={false}
++      onMouseDown={(event) => {
++        if (event.target === event.currentTarget && !isSaving) {
++          onOpenChange(false);
++        }
++      }}
++    >
++      <div
++        ref={dialogRef}
++        role="dialog"
++        aria-modal="true"
++        aria-labelledby="connection-dialog-title"
++        className="w-full max-w-xl rounded-2xl border border-white/15 bg-slate-950 p-5 text-slate-100 shadow-[0_28px_90px_rgba(2,6,23,0.65)]"
++      >
++        <div className="mb-4 flex items-start justify-between gap-4">
++          <div>
++            <h2 id="connection-dialog-title" className="text-lg font-semibold text-white">
++              {isEdit ? "Edit Connection" : "Create Connection"}
++            </h2>
++            <p className="mt-1 text-sm text-slate-400">
++              {isEdit
++                ? "Update a saved connection without leaving the workspace."
++                : "Add PostgreSQL, MySQL, or SQLite without leaving the workspace."}
++            </p>
++          </div>
++          <Button
++            variant="ghost"
++            size="sm"
++            type="button"
++            onClick={() => onOpenChange(false)}
++            disabled={isSaving}
++          >
++            Close
++          </Button>
++        </div>
++
++        <form onSubmit={onSubmit} className="space-y-4">
++          <div className="space-y-1">
++            <FieldLabel htmlFor="connection-name">Connection Name</FieldLabel>
++            <Input
++              id="connection-name"
++              value={form.name}
++              onChange={(event) => setField("name", event.target.value)}
++              aria-invalid={Boolean(errors.name)}
++              aria-describedby={errors.name ? "connection-name-error" : undefined}
++              placeholder="Local PostgreSQL"
++              required
++            />
++            <FieldError id="connection-name-error">{errors.name}</FieldError>
++          </div>
++
++          <div className="space-y-1">
++            <FieldLabel htmlFor="connection-driver">Database Type</FieldLabel>
++            <Select value={form.driver} onValueChange={onDriverChange}>
++              <SelectTrigger
++                id="connection-driver"
++                className="w-full"
++                aria-invalid={Boolean(errors.driver)}
++                aria-describedby={errors.driver ? "connection-driver-error" : undefined}
++              >
++                <SelectValue placeholder="Select a database type" />
++              </SelectTrigger>
++              <SelectContent>
++                <SelectItem value="postgres">PostgreSQL</SelectItem>
++                <SelectItem value="mysql">MySQL</SelectItem>
++                <SelectItem value="sqlite">SQLite</SelectItem>
++              </SelectContent>
++            </Select>
++            <FieldError id="connection-driver-error">{errors.driver}</FieldError>
++          </div>
++
++          {!isSqlite && (
++            <div className="grid gap-4 md:grid-cols-2">
++              <div className="space-y-1">
++                <FieldLabel htmlFor="connection-host">Host</FieldLabel>
++                <Input
++                  id="connection-host"
++                  value={form.host}
++                  onChange={(event) => setField("host", event.target.value)}
++                  aria-invalid={Boolean(errors.host)}
++                  aria-describedby={errors.host ? "connection-host-error" : undefined}
++                  placeholder="localhost"
++                />
++                <FieldError id="connection-host-error">{errors.host}</FieldError>
++              </div>
++              <div className="space-y-1">
++                <FieldLabel htmlFor="connection-port">Port</FieldLabel>
++                <Input
++                  id="connection-port"
++                  value={form.port}
++                  onChange={(event) => setField("port", event.target.value)}
++                  aria-invalid={Boolean(errors.port)}
++                  aria-describedby={errors.port ? "connection-port-error" : undefined}
++                  placeholder={defaultPort(form.driver)}
++                  inputMode="numeric"
++                />
++                <FieldError id="connection-port-error">{errors.port}</FieldError>
++              </div>
++            </div>
++          )}
++
++          <div className="space-y-1">
++            <FieldLabel htmlFor="connection-database">
++              {isSqlite ? "SQLite File Path" : "Database Name"}
++            </FieldLabel>
++            <Input
++              id="connection-database"
++              value={form.databaseName}
++              onChange={(event) => setField("databaseName", event.target.value)}
++              aria-invalid={Boolean(errors.databaseName)}
++              aria-describedby={errors.databaseName ? "connection-database-error" : undefined}
++              placeholder={isSqlite ? "/path/to/database.db" : "postgres"}
++            />
++            <FieldError id="connection-database-error">{errors.databaseName}</FieldError>
++          </div>
++
++          {!isSqlite && (
++            <>
++              <div className="space-y-1">
++                <FieldLabel htmlFor="connection-username">Username</FieldLabel>
++                <Input
++                  id="connection-username"
++                  value={form.username}
++                  onChange={(event) => setField("username", event.target.value)}
++                  aria-invalid={Boolean(errors.username)}
++                  aria-describedby={errors.username ? "connection-username-error" : undefined}
++                  placeholder="dev"
++                />
++                <FieldError id="connection-username-error">{errors.username}</FieldError>
++              </div>
++
++              <div className="space-y-1">
++                <FieldLabel htmlFor="connection-password">Password</FieldLabel>
++                <Input
++                  id="connection-password"
++                  type="password"
++                  value={form.password}
++                  onChange={(event) => setField("password", event.target.value)}
++                  aria-invalid={Boolean(errors.password)}
++                  aria-describedby={errors.password ? "connection-password-error" : undefined}
++                  placeholder="••••••••"
++                />
++                <FieldError id="connection-password-error">{errors.password}</FieldError>
++              </div>
++            </>
++          )}
++
++          <div className="space-y-1">
++            <FieldLabel htmlFor="connection-ssl-mode">SSL Mode (Optional)</FieldLabel>
++            <Input
++              id="connection-ssl-mode"
++              value={form.sslMode}
++              onChange={(event) => setField("sslMode", event.target.value)}
++              placeholder={isSqlite ? "not required for SQLite" : "prefer / disable / require"}
++            />
++          </div>
++
++          {!isSqlite && (
++            <label className="flex items-center gap-2 text-sm text-slate-300">
++              <input
++                id="connection-remember-secret"
++                type="checkbox"
++                checked={form.rememberSecret}
++                onChange={(event) => setField("rememberSecret", event.target.checked)}
++              />
++              Remember credentials in secure OS storage
++            </label>
++          )}
++
++          <FieldError>{errors.form}</FieldError>
++          {testMessage && <p className="text-sm text-emerald-300">{testMessage}</p>}
++
++          <div className="flex items-center justify-end gap-2 pt-1">
++            <Button
++              type="button"
++              variant="outline"
++              onClick={onTestConnection}
++              disabled={isSaving || isTesting}
++            >
++              {isTesting ? "Testing..." : "Test Connection"}
++            </Button>
++            <Button type="submit" disabled={isSaving || isTesting}>
++              {isSaving ? "Saving..." : isEdit ? "Save Changes" : "Save Connection"}
++            </Button>
++          </div>
++        </form>
++      </div>
++    </div>
++  );
++}
+diff --git a/frontend/src/components/workspace/ConnectionList.tsx b/frontend/src/components/workspace/ConnectionList.tsx
+new file mode 100644
+index 0000000..bc5d406
+--- /dev/null
++++ b/frontend/src/components/workspace/ConnectionList.tsx
+@@ -0,0 +1,100 @@
++import type { ReactNode } from "react";
++
++type ConnectionListItem = {
++  connectionId: string;
++  name: string;
++  driver: string;
++  host: string;
++  databaseName: string;
++};
++
++type ConnectionListProps = {
++  connections: ConnectionListItem[];
++  isLoading: boolean;
++  errorMessage: string | null;
++  onEdit?: (connection: ConnectionListItem) => void;
++  emptyState?: ReactNode;
++};
++
++function displayEngine(driver: string): string {
++  if (driver === "postgres") return "PostgreSQL";
++  if (driver === "mysql") return "MySQL";
++  if (driver === "sqlite") return "SQLite";
++  return driver;
++}
++
++function connectionDetail(connection: ConnectionListItem): string {
++  if (connection.driver === "sqlite") {
++    return connection.databaseName || "Local SQLite database";
++  }
++  const host = connection.host || "localhost";
++  const database = connection.databaseName || "default";
++  return `${host} • ${database}`;
++}
++
++export function ConnectionList({
++  connections,
++  isLoading,
++  errorMessage,
++  onEdit,
++  emptyState,
++}: ConnectionListProps) {
++  if (isLoading) {
++    return (
++      <div className="rounded-2xl border border-dashed border-white/10 px-4 py-8 text-center">
++        <p className="text-sm text-slate-400">Loading saved connections...</p>
++      </div>
++    );
++  }
++
++  if (errorMessage) {
++    return (
++      <div className="rounded-2xl border border-rose-400/35 bg-rose-500/10 px-4 py-6 text-left">
++        <p className="text-sm font-medium text-rose-200">Failed to load connections</p>
++        <p className="mt-1 text-xs leading-5 text-rose-100/85">{errorMessage}</p>
++      </div>
++    );
++  }
++
++  if (connections.length === 0) {
++    return (
++      <>
++        {emptyState ?? (
++          <div className="rounded-2xl border border-dashed border-white/10 px-4 py-8 text-center">
++            <p className="text-sm text-slate-500 italic">No saved connections yet.</p>
++          </div>
++        )}
++      </>
++    );
++  }
++
++  return (
++    <div className="space-y-3">
++      {connections.map((connection) => (
++        <div
++          key={connection.connectionId}
++          className="rounded-2xl border border-white/8 bg-white/[0.04] px-3 py-3 transition-colors hover:bg-white/[0.07]"
++        >
++          <div className="flex items-center justify-between gap-3">
++            <h2 className="text-sm font-medium text-white">{connection.name}</h2>
++            <div className="flex items-center gap-2">
++              <span className="rounded-full border border-white/10 bg-slate-900/70 px-2 py-1 text-[11px] uppercase tracking-[0.18em] text-cyan-200/80">
++                {displayEngine(connection.driver)}
++              </span>
++              {onEdit && (
++                <button
++                  type="button"
++                  className="rounded-md border border-white/15 px-2 py-1 text-[11px] font-medium uppercase tracking-[0.14em] text-slate-200 transition-colors hover:bg-white/10"
++                  onClick={() => onEdit(connection)}
++                >
++                  Edit
++                </button>
++              )}
++            </div>
++          </div>
++          <p className="mt-2 text-xs leading-5 text-slate-400">{connectionDetail(connection)}</p>
++        </div>
++      ))}
++    </div>
++  );
++}
+diff --git a/frontend/src/components/workspace/connection-form-logic.ts b/frontend/src/components/workspace/connection-form-logic.ts
+new file mode 100644
+index 0000000..874e6e4
+--- /dev/null
++++ b/frontend/src/components/workspace/connection-form-logic.ts
+@@ -0,0 +1,158 @@
++export type ConnectionDriver = "postgres" | "mysql" | "sqlite";
++
++export type FormState = {
++  name: string;
++  driver: ConnectionDriver;
++  host: string;
++  port: string;
++  databaseName: string;
++  username: string;
++  sslMode: string;
++  password: string;
++  rememberSecret: boolean;
++};
++
++export type FormErrors = Partial<Record<keyof FormState, string>> & { form?: string };
++
++export type ConnectionDTO = {
++  connectionId: string;
++  name: string;
++  driver: string;
++  host: string;
++  port?: number;
++  databaseName: string;
++  username?: string;
++  sslMode?: string;
++};
++
++export const initialForm: FormState = {
++  name: "",
++  driver: "postgres",
++  host: "",
++  port: "5432",
++  databaseName: "",
++  username: "",
++  sslMode: "",
++  password: "",
++  rememberSecret: true,
++};
++
++export const DEFAULT_POSTGRES_PORT = "5432";
++export const DEFAULT_MYSQL_PORT = "3306";
++
++export function defaultPort(driver: ConnectionDriver): string {
++  if (driver === "postgres") return DEFAULT_POSTGRES_PORT;
++  if (driver === "mysql") return DEFAULT_MYSQL_PORT;
++  return "";
++}
++
++export function validateForm(form: FormState): FormErrors {
++  const errors: FormErrors = {};
++
++  if (!form.name.trim()) {
++    errors.name = "Connection name is required.";
++  }
++  if (!form.driver) {
++    errors.driver = "Connection type is required.";
++  }
++
++  if (form.driver === "postgres" || form.driver === "mysql") {
++    if (!form.host.trim()) {
++      errors.host = "Host is required.";
++    }
++    const parsedPort = Number.parseInt(form.port, 10);
++    if (!Number.isInteger(parsedPort) || parsedPort <= 0 || parsedPort > 65535) {
++      errors.port = "Port must be between 1 and 65535.";
++    }
++    if (!form.databaseName.trim()) {
++      errors.databaseName = "Database name is required.";
++    }
++    if (!form.username.trim()) {
++      errors.username = "Username is required.";
++    }
++  }
++
++  if (form.driver === "sqlite" && !form.databaseName.trim()) {
++    errors.databaseName = "SQLite file path is required.";
++  }
++
++  if (form.rememberSecret && form.password.trim() === "" && form.driver !== "sqlite") {
++    errors.password = "Password is required when remembering credentials.";
++  }
++
++  return errors;
++}
++
++export function mapBackendError(message: string): FormErrors {
++  const lower = message.toLowerCase();
++  // Match based on specific backend error substrings from service.go
++  if (lower.includes("name is required")) return { name: "Name is required." };
++  if (lower.includes("driver is required") || lower.includes("unsupported driver"))
++    return { driver: "Database type is invalid." };
++  if (lower.includes("host is required")) return { host: "Host is required." };
++  if (lower.includes("port must be between")) return { port: "Invalid port number." };
++  if (lower.includes("port must be greater")) return { port: "Invalid port number." };
++  if (lower.includes("databasename is required")) return { databaseName: "Database path/name is required." };
++  if (lower.includes("username is required")) return { username: "Username is required." };
++  if (lower.includes("password is required")) return { password: "Password is required." };
++  
++  return { form: message };
++}
++
++export function firstFieldError(errors: FormErrors): keyof FormState | null {
++  const order: (keyof FormState)[] = [
++    "name",
++    "driver",
++    "host",
++    "port",
++    "databaseName",
++    "username",
++    "password",
++    "sslMode",
++    "rememberSecret",
++  ];
++  for (const key of order) {
++    if (errors[key]) return key;
++  }
++  return null;
++}
++
++export function fieldID(key: keyof FormState): string {
++  if (key === "name") return "connection-name";
++  if (key === "driver") return "connection-driver";
++  if (key === "host") return "connection-host";
++  if (key === "port") return "connection-port";
++  if (key === "databaseName") return "connection-database";
++  if (key === "username") return "connection-username";
++  if (key === "password") return "connection-password";
++  if (key === "sslMode") return "connection-ssl-mode";
++  return "connection-remember-secret";
++}
++
++export function upsertConnectionList(
++  current: ConnectionDTO[],
++  next: ConnectionDTO
++): ConnectionDTO[] {
++  return [next, ...current.filter((item) => item.connectionId !== next.connectionId)];
++}
++
++export function buildEditFormState(connection: ConnectionDTO): FormState {
++  const driver = normalizeDriver(connection.driver);
++  return {
++    name: connection.name ?? "",
++    driver,
++    host: driver === "sqlite" ? "" : (connection.host ?? ""),
++    port: driver === "sqlite" ? "" : String(connection.port && connection.port > 0 ? connection.port : defaultPort(driver)),
++    databaseName: connection.databaseName ?? "",
++    username: driver === "sqlite" ? "" : (connection.username ?? ""),
++    sslMode: connection.sslMode ?? "",
++    password: "",
++    // We cannot infer secure-store state from DTO; user opts in only when setting a new password.
++    rememberSecret: false,
++  };
++}
++
++function normalizeDriver(driver: string): ConnectionDriver {
++  if (driver === "mysql" || driver === "sqlite") return driver;
++  return "postgres";
++}
+diff --git a/frontend/src/components/workspace/connection-form-logic.test.ts b/frontend/src/components/workspace/connection-form-logic.test.ts
+new file mode 100644
+index 0000000..f2e6990
+--- /dev/null
++++ b/frontend/src/components/workspace/connection-form-logic.test.ts
+@@ -0,0 +1,149 @@
++import { describe, expect, it } from "bun:test";
++import {
++  buildEditFormState,
++  defaultPort,
++  initialForm,
++  mapBackendError,
++  upsertConnectionList,
++  validateForm,
++} from "./connection-form-logic";
++
++describe("connection-form-logic", () => {
++  it("validates postgres required fields", () => {
++    const errors = validateForm({
++      ...initialForm,
++      driver: "postgres",
++      name: "",
++      host: "",
++      port: "0",
++      databaseName: "",
++      username: "",
++      password: "",
++      rememberSecret: true,
++    });
++
++    expect(errors.name).toBeDefined();
++    expect(errors.host).toBeDefined();
++    expect(errors.port).toBeDefined();
++    expect(errors.databaseName).toBeDefined();
++    expect(errors.username).toBeDefined();
++    expect(errors.password).toBeDefined();
++  });
++
++  it("validates sqlite required fields without host and username", () => {
++    const invalid = validateForm({
++      ...initialForm,
++      driver: "sqlite",
++      name: "Local SQLite",
++      databaseName: "",
++      rememberSecret: false,
++    });
++    expect(invalid.databaseName).toBeDefined();
++    expect(invalid.host).toBeUndefined();
++    expect(invalid.username).toBeUndefined();
++
++    const valid = validateForm({
++      ...initialForm,
++      driver: "sqlite",
++      name: "Local SQLite",
++      databaseName: "/tmp/local.db",
++      rememberSecret: false,
++    });
++    expect(Object.keys(valid)).toHaveLength(0);
++  });
++
++  it("maps backend errors to inline fields", () => {
++    expect(mapBackendError("invalid connection: host is required").host).toBe("Host is required.");
++    expect(mapBackendError("invalid connection: unsupported driver").driver).toBe("Database type is invalid.");
++    expect(mapBackendError("something unexpected").form).toBe("something unexpected");
++  });
++
++  it("updates existing connection in list without duplicates", () => {
++    const initial = [
++      {
++        connectionId: "conn-1",
++        name: "Old Name",
++        driver: "postgres",
++        host: "localhost",
++        databaseName: "postgres",
++      },
++    ];
++    const updated = {
++      connectionId: "conn-1",
++      name: "New Name",
++      driver: "postgres",
++      host: "localhost",
++      databaseName: "postgres",
++    };
++    const next = upsertConnectionList(initial, updated);
++
++    expect(next).toHaveLength(1);
++    expect(next[0]?.name).toBe("New Name");
++  });
++
++  it("adds a new connection to the top of the list", () => {
++    const initial = [
++      {
++        connectionId: "conn-1",
++        name: "Conn 1",
++        driver: "postgres",
++        host: "localhost",
++        databaseName: "db1",
++      },
++    ];
++    const newItem = {
++      connectionId: "conn-2",
++      name: "Conn 2",
++      driver: "mysql",
++      host: "127.0.0.1",
++      databaseName: "db2",
++    };
++    const next = upsertConnectionList(initial, newItem);
++
++    expect(next).toHaveLength(2);
++    expect(next[0]?.connectionId).toBe("conn-2");
++    expect(next[1]?.connectionId).toBe("conn-1");
++  });
++
++  it("handles upserting into an empty list", () => {
++    const newItem = {
++      connectionId: "conn-1",
++      name: "First Conn",
++      driver: "sqlite",
++      host: "",
++      databaseName: "local.db",
++    };
++    const next = upsertConnectionList([], newItem);
++    expect(next).toHaveLength(1);
++    expect(next[0]?.connectionId).toBe("conn-1");
++  });
++
++  it("provides engine default ports", () => {
++    expect(defaultPort("postgres")).toBe("5432");
++    expect(defaultPort("mysql")).toBe("3306");
++    expect(defaultPort("sqlite")).toBe("");
++  });
++
++  it("builds edit-mode form state from a saved connection without exposing a password", () => {
++    const form = buildEditFormState({
++      connectionId: "conn-1",
++      name: "Primary DB",
++      driver: "postgres",
++      host: "db.internal",
++      port: 5432,
++      databaseName: "appdb",
++      username: "app_user",
++      sslMode: "require",
++    });
++
++    expect(form.name).toBe("Primary DB");
++    expect(form.driver).toBe("postgres");
++    expect(form.host).toBe("db.internal");
++    expect(form.port).toBe("5432");
++    expect(form.databaseName).toBe("appdb");
++    expect(form.username).toBe("app_user");
++    expect(form.sslMode).toBe("require");
++    expect(form.password).toBe("");
++    expect(form.rememberSecret).toBe(false);
++  });
++});

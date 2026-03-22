@@ -1,26 +1,16 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
+import { ListConnections } from "../../bindings/github.com/Mirai3103/aiodb-studio/connectionservice.js";
 
 import { Button } from "@/components/ui/button";
 import { Kbd, KbdGroup } from "@/components/ui/kbd";
 import { Separator } from "@/components/ui/separator";
-
-const pinnedConnections = [
-  {
-    name: "Local PostgreSQL",
-    engine: "PostgreSQL",
-    detail: "Ready for your first saved connection",
-  },
-  {
-    name: "Team MySQL",
-    engine: "MySQL",
-    detail: "Slot reserved for shared environment access",
-  },
-  {
-    name: "Embedded SQLite",
-    engine: "SQLite",
-    detail: "Local files stay one click away",
-  },
-];
+import { ConnectionFormDialog } from "@/components/workspace/ConnectionFormDialog";
+import { ConnectionList } from "@/components/workspace/ConnectionList";
+import {
+  type ConnectionDTO,
+  upsertConnectionList,
+} from "@/components/workspace/connection-form-logic";
 
 const workspaceSurfaces = [
   {
@@ -48,6 +38,35 @@ export const Route = createFileRoute("/")({
 });
 
 function WorkspaceRoute() {
+  const [isCreateOpen, setIsCreateOpen] = useState(false);
+  const [dialogMode, setDialogMode] = useState<"create" | "edit">("create");
+  const [selectedConnection, setSelectedConnection] = useState<ConnectionDTO | null>(null);
+  const [connections, setConnections] = useState<ConnectionDTO[]>([]);
+  const [isLoadingConnections, setIsLoadingConnections] = useState(true);
+  const [connectionsError, setConnectionsError] = useState<string | null>(null);
+
+  const loadConnections = async () => {
+    setIsLoadingConnections(true);
+    setConnectionsError(null);
+    try {
+      const results = await ListConnections();
+      if (Array.isArray(results)) {
+        setConnections(results as ConnectionDTO[]);
+      } else {
+        setConnections([]);
+      }
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Unable to load saved connections.";
+      setConnectionsError(message);
+    } finally {
+      setIsLoadingConnections(false);
+    }
+  };
+
+  useEffect(() => {
+    void loadConnections();
+  }, []);
+
   return (
     <div className="min-h-dvh bg-[radial-gradient(circle_at_top_left,rgba(103,232,249,0.12),transparent_28%),radial-gradient(circle_at_top_right,rgba(34,197,94,0.08),transparent_26%),linear-gradient(180deg,rgba(15,23,42,1),rgba(3,7,18,1))]">
       <div className="mx-auto flex min-h-dvh max-w-[1800px] flex-col px-4 py-4 text-slate-100 lg:px-6">
@@ -64,7 +83,15 @@ function WorkspaceRoute() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <Button size="sm" className="bg-cyan-300 text-slate-950 hover:bg-cyan-200">
+            <Button
+              size="sm"
+              className="bg-cyan-300 text-slate-950 hover:bg-cyan-200"
+              onClick={() => {
+                setDialogMode("create");
+                setSelectedConnection(null);
+                setIsCreateOpen(true);
+              }}
+            >
               Create Connection
             </Button>
             <Button size="sm" variant="outline" className="border-white/15 bg-white/5 text-slate-100 hover:bg-white/10">
@@ -88,28 +115,16 @@ function WorkspaceRoute() {
 
                 <Separator className="my-4 bg-white/10" />
 
-                <div className="space-y-3">
-                  {pinnedConnections.length > 0 ? (
-                    pinnedConnections.map((connection) => (
-                      <div
-                        key={connection.name}
-                        className="rounded-2xl border border-white/8 bg-white/[0.04] px-3 py-3 transition-colors hover:bg-white/[0.07]"
-                      >
-                        <div className="flex items-center justify-between gap-3">
-                          <h2 className="text-sm font-medium text-white">{connection.name}</h2>
-                          <span className="rounded-full border border-white/10 bg-slate-900/70 px-2 py-1 text-[11px] uppercase tracking-[0.18em] text-cyan-200/80">
-                            {connection.engine}
-                          </span>
-                        </div>
-                        <p className="mt-2 text-xs leading-5 text-slate-400">{connection.detail}</p>
-                      </div>
-                    ))
-                  ) : (
-                    <div className="rounded-2xl border border-dashed border-white/10 px-4 py-8 text-center">
-                      <p className="text-sm text-slate-500 italic">No saved connections yet.</p>
-                    </div>
-                  )}
-                </div>
+                <ConnectionList
+                  connections={connections}
+                  isLoading={isLoadingConnections}
+                  errorMessage={connectionsError}
+                  onEdit={(connection) => {
+                    setDialogMode("edit");
+                    setSelectedConnection(connection as ConnectionDTO);
+                    setIsCreateOpen(true);
+                  }}
+                />
               </section>
 
               <section className="flex flex-1 flex-col">
@@ -198,6 +213,24 @@ function WorkspaceRoute() {
           </main>
         </div>
       </div>
+
+      <ConnectionFormDialog
+        open={isCreateOpen}
+        mode={dialogMode}
+        initialConnection={selectedConnection}
+        onOpenChange={(open) => {
+          setIsCreateOpen(open);
+          if (!open) {
+            setDialogMode("create");
+            setSelectedConnection(null);
+          }
+        }}
+        onSaved={(savedConnection) => {
+          setConnections((prev) => upsertConnectionList(prev, savedConnection));
+          setConnectionsError(null);
+          setIsLoadingConnections(false);
+        }}
+      />
     </div>
   );
 }

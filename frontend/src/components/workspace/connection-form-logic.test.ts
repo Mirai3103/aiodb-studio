@@ -1,0 +1,149 @@
+import { describe, expect, it } from "bun:test";
+import {
+  buildEditFormState,
+  defaultPort,
+  initialForm,
+  mapBackendError,
+  upsertConnectionList,
+  validateForm,
+} from "./connection-form-logic";
+
+describe("connection-form-logic", () => {
+  it("validates postgres required fields", () => {
+    const errors = validateForm({
+      ...initialForm,
+      driver: "postgres",
+      name: "",
+      host: "",
+      port: "0",
+      databaseName: "",
+      username: "",
+      password: "",
+      rememberSecret: true,
+    });
+
+    expect(errors.name).toBeDefined();
+    expect(errors.host).toBeDefined();
+    expect(errors.port).toBeDefined();
+    expect(errors.databaseName).toBeDefined();
+    expect(errors.username).toBeDefined();
+    expect(errors.password).toBeDefined();
+  });
+
+  it("validates sqlite required fields without host and username", () => {
+    const invalid = validateForm({
+      ...initialForm,
+      driver: "sqlite",
+      name: "Local SQLite",
+      databaseName: "",
+      rememberSecret: false,
+    });
+    expect(invalid.databaseName).toBeDefined();
+    expect(invalid.host).toBeUndefined();
+    expect(invalid.username).toBeUndefined();
+
+    const valid = validateForm({
+      ...initialForm,
+      driver: "sqlite",
+      name: "Local SQLite",
+      databaseName: "/tmp/local.db",
+      rememberSecret: false,
+    });
+    expect(Object.keys(valid)).toHaveLength(0);
+  });
+
+  it("maps backend errors to inline fields", () => {
+    expect(mapBackendError("invalid connection: host is required").host).toBe("Host is required.");
+    expect(mapBackendError("invalid connection: unsupported driver").driver).toBe("Database type is invalid.");
+    expect(mapBackendError("something unexpected").form).toBe("something unexpected");
+  });
+
+  it("updates existing connection in list without duplicates", () => {
+    const initial = [
+      {
+        connectionId: "conn-1",
+        name: "Old Name",
+        driver: "postgres",
+        host: "localhost",
+        databaseName: "postgres",
+      },
+    ];
+    const updated = {
+      connectionId: "conn-1",
+      name: "New Name",
+      driver: "postgres",
+      host: "localhost",
+      databaseName: "postgres",
+    };
+    const next = upsertConnectionList(initial, updated);
+
+    expect(next).toHaveLength(1);
+    expect(next[0]?.name).toBe("New Name");
+  });
+
+  it("adds a new connection to the top of the list", () => {
+    const initial = [
+      {
+        connectionId: "conn-1",
+        name: "Conn 1",
+        driver: "postgres",
+        host: "localhost",
+        databaseName: "db1",
+      },
+    ];
+    const newItem = {
+      connectionId: "conn-2",
+      name: "Conn 2",
+      driver: "mysql",
+      host: "127.0.0.1",
+      databaseName: "db2",
+    };
+    const next = upsertConnectionList(initial, newItem);
+
+    expect(next).toHaveLength(2);
+    expect(next[0]?.connectionId).toBe("conn-2");
+    expect(next[1]?.connectionId).toBe("conn-1");
+  });
+
+  it("handles upserting into an empty list", () => {
+    const newItem = {
+      connectionId: "conn-1",
+      name: "First Conn",
+      driver: "sqlite",
+      host: "",
+      databaseName: "local.db",
+    };
+    const next = upsertConnectionList([], newItem);
+    expect(next).toHaveLength(1);
+    expect(next[0]?.connectionId).toBe("conn-1");
+  });
+
+  it("provides engine default ports", () => {
+    expect(defaultPort("postgres")).toBe("5432");
+    expect(defaultPort("mysql")).toBe("3306");
+    expect(defaultPort("sqlite")).toBe("");
+  });
+
+  it("builds edit-mode form state from a saved connection without exposing a password", () => {
+    const form = buildEditFormState({
+      connectionId: "conn-1",
+      name: "Primary DB",
+      driver: "postgres",
+      host: "db.internal",
+      port: 5432,
+      databaseName: "appdb",
+      username: "app_user",
+      sslMode: "require",
+    });
+
+    expect(form.name).toBe("Primary DB");
+    expect(form.driver).toBe("postgres");
+    expect(form.host).toBe("db.internal");
+    expect(form.port).toBe("5432");
+    expect(form.databaseName).toBe("appdb");
+    expect(form.username).toBe("app_user");
+    expect(form.sslMode).toBe("require");
+    expect(form.password).toBe("");
+    expect(form.rememberSecret).toBe(false);
+  });
+});
