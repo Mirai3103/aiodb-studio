@@ -680,6 +680,190 @@ func TestServiceOpenConnectionSupportsUnsavedRuntimeInput(t *testing.T) {
 	}
 }
 
+func TestServiceToggleFavoritePersistsForSavedConnection(t *testing.T) {
+	repo := newInMemoryRepository()
+	svc := NewService(repo, secrets.NewInMemoryStore())
+
+	saved, err := svc.SaveConnection(context.Background(), SaveConnectionRequest{
+		Name:         "Primary DB",
+		Driver:       "sqlite",
+		DatabaseName: filepath.Join(t.TempDir(), "primary.db"),
+	})
+	if err != nil {
+		t.Fatalf("save failed: %v", err)
+	}
+
+	updated, err := svc.ToggleFavorite(context.Background(), UpdateFavoriteRequest{
+		ConnectionID: saved.ConnectionID,
+		Favorite:     true,
+	})
+	if err != nil {
+		t.Fatalf("toggle favorite on failed: %v", err)
+	}
+	if !updated.Favorite {
+		t.Fatal("expected dto favorite flag to be true after toggle")
+	}
+
+	stored, err := repo.GetByID(context.Background(), saved.ConnectionID)
+	if err != nil {
+		t.Fatalf("load after favorite on failed: %v", err)
+	}
+	if !stored.Favorite {
+		t.Fatal("expected repository favorite flag to be persisted")
+	}
+
+	cleared, err := svc.ToggleFavorite(context.Background(), UpdateFavoriteRequest{
+		ConnectionID: saved.ConnectionID,
+		Favorite:     false,
+	})
+	if err != nil {
+		t.Fatalf("toggle favorite off failed: %v", err)
+	}
+	if cleared.Favorite {
+		t.Fatal("expected dto favorite flag to be false after clearing")
+	}
+}
+
+func TestServiceToggleFavoriteMissingConnection(t *testing.T) {
+	svc := NewService(newInMemoryRepository(), secrets.NewInMemoryStore())
+
+	_, err := svc.ToggleFavorite(context.Background(), UpdateFavoriteRequest{
+		ConnectionID: "conn-missing",
+		Favorite:     true,
+	})
+	if !errors.Is(err, ErrConnectionNotFound) {
+		t.Fatalf("expected ErrConnectionNotFound, got %v", err)
+	}
+}
+
+func TestServiceListConnectionsPrioritizesFavoritesAndRecentActivity(t *testing.T) {
+	repo := newInMemoryRepository()
+	now := time.Date(2026, time.March, 23, 10, 0, 0, 0, time.UTC)
+	recent := now.Add(-5 * time.Minute)
+	older := now.Add(-2 * time.Hour)
+
+	repo.items["conn-recent-favorite"] = ConnectionMetadata{
+		ConnectionID: "conn-recent-favorite",
+		Name:         "Recent Favorite",
+		Driver:       "postgres",
+		Host:         "localhost",
+		Port:         5432,
+		DatabaseName: "app",
+		Username:     "dev",
+		Favorite:     true,
+		LastUsedAt:   &recent,
+		CreatedAt:    older,
+		UpdatedAt:    now,
+	}
+	repo.items["conn-never-favorite"] = ConnectionMetadata{
+		ConnectionID: "conn-never-favorite",
+		Name:         "Never Favorite",
+		Driver:       "postgres",
+		Host:         "localhost",
+		Port:         5432,
+		DatabaseName: "app",
+		Username:     "dev",
+		Favorite:     true,
+		CreatedAt:    older,
+		UpdatedAt:    older,
+	}
+	repo.items["conn-recent"] = ConnectionMetadata{
+		ConnectionID: "conn-recent",
+		Name:         "Recent Standard",
+		Driver:       "postgres",
+		Host:         "localhost",
+		Port:         5432,
+		DatabaseName: "app",
+		Username:     "dev",
+		LastUsedAt:   &older,
+		CreatedAt:    older,
+		UpdatedAt:    older,
+	}
+	repo.items["conn-never"] = ConnectionMetadata{
+		ConnectionID: "conn-never",
+		Name:         "Never Used",
+		Driver:       "postgres",
+		Host:         "localhost",
+		Port:         5432,
+		DatabaseName: "app",
+		Username:     "dev",
+		CreatedAt:    older,
+		UpdatedAt:    older,
+	}
+
+	svc := NewService(repo, secrets.NewInMemoryStore())
+
+	results, err := svc.ListConnections(context.Background())
+	if err != nil {
+		t.Fatalf("list connections failed: %v", err)
+	}
+
+	if len(results) != 4 {
+		t.Fatalf("expected 4 connections, got %d", len(results))
+	}
+
+	gotOrder := []string{
+		results[0].ConnectionID,
+		results[1].ConnectionID,
+		results[2].ConnectionID,
+		results[3].ConnectionID,
+	}
+	wantOrder := []string{
+		"conn-recent-favorite",
+		"conn-never-favorite",
+		"conn-recent",
+		"conn-never",
+	}
+	if strings.Join(gotOrder, ",") != strings.Join(wantOrder, ",") {
+		t.Fatalf("unexpected order: got %v want %v", gotOrder, wantOrder)
+	}
+}
+
+func TestServiceSaveConnectionPreservesFavoriteAndRecentMetadataOnUpdate(t *testing.T) {
+	repo := newInMemoryRepository()
+	svc := NewServiceWithTester(repo, secrets.NewInMemoryStore(), &capturingConnectionTester{})
+
+	saved, err := svc.SaveConnection(context.Background(), SaveConnectionRequest{
+		Name:         "Primary DB",
+		Driver:       "sqlite",
+		DatabaseName: filepath.Join(t.TempDir(), "primary.db"),
+	})
+	if err != nil {
+		t.Fatalf("save failed: %v", err)
+	}
+
+	_, err = svc.ToggleFavorite(context.Background(), UpdateFavoriteRequest{
+		ConnectionID: saved.ConnectionID,
+		Favorite:     true,
+	})
+	if err != nil {
+		t.Fatalf("toggle favorite failed: %v", err)
+	}
+
+	if _, err := svc.OpenConnection(context.Background(), OpenConnectionRequest{
+		ConnectionID: saved.ConnectionID,
+	}); err != nil {
+		t.Fatalf("open failed: %v", err)
+	}
+
+	updated, err := svc.SaveConnection(context.Background(), SaveConnectionRequest{
+		ConnectionID: saved.ConnectionID,
+		Name:         "Primary DB Renamed",
+		Driver:       "sqlite",
+		DatabaseName: filepath.Join(t.TempDir(), "primary.db"),
+	})
+	if err != nil {
+		t.Fatalf("update failed: %v", err)
+	}
+
+	if !updated.Favorite {
+		t.Fatal("expected favorite flag to survive metadata update")
+	}
+	if updated.LastUsedAt == "" {
+		t.Fatal("expected lastUsedAt to survive metadata update")
+	}
+}
+
 type inMemoryRepository struct {
 	items map[string]ConnectionMetadata
 }

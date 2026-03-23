@@ -11,43 +11,69 @@ import {
 } from "@/test/dom-test-utils";
 
 const serviceState = {
+  browseRequests: [] as string[],
+  browseResponse: { path: "/tmp/selected.db", cancelled: false },
   testRequests: [] as Array<Record<string, unknown>>,
   openRequests: [] as Array<Record<string, unknown>>,
 };
 
-mock.module("@wailsio/runtime", () => ({
-  Call: {
-    ByID: (id: number, request?: Record<string, unknown>) => {
-      switch (id) {
-        case 99910012:
-          return Promise.resolve({
-            connectionId: "conn-saved",
-            name: "Saved",
-            driver: "postgres",
-            host: "localhost",
-            port: 5432,
-            databaseName: "postgres",
-            username: "dev",
-            sslMode: "",
-            createdAt: "2026-03-22T00:00:00Z",
-            updatedAt: "2026-03-22T00:00:00Z",
-            hasSecret: false,
-          });
-        case 854926829:
-          serviceState.testRequests.push(request ?? {});
-          return Promise.resolve({ message: "Connection test succeeded." });
-        case 51886105:
-          serviceState.openRequests.push(request ?? {});
-          return Promise.resolve({ connectionId: "conn-1", name: "Primary DB" });
-        default:
-          throw new Error(`Unexpected Wails call id: ${id}`);
-      }
-    },
+mock.module("../../../bindings/github.com/Mirai3103/aiodb-studio/connectionservice.ts", () => ({
+  BrowseSQLiteFile: (currentPath: string) => {
+    serviceState.browseRequests.push(currentPath);
+    return Promise.resolve(serviceState.browseResponse);
   },
-  CancellablePromise: Promise,
-  Create: {
-    Array: <T,>(factory: (value: unknown) => T) => (values: unknown[]) => values.map(factory),
+  DeleteConnection: () => Promise.resolve(undefined),
+  GetConnection: () =>
+    Promise.resolve({
+      connectionId: "conn-saved",
+      name: "Saved",
+      driver: "postgres",
+      host: "localhost",
+      port: 5432,
+      databaseName: "postgres",
+      username: "dev",
+      sslMode: "",
+      createdAt: "2026-03-22T00:00:00Z",
+      updatedAt: "2026-03-22T00:00:00Z",
+      hasSecret: false,
+    }),
+  ListConnections: () => Promise.resolve([]),
+  SaveConnection: (request: Record<string, unknown>) =>
+    Promise.resolve({
+      connectionId: "conn-saved",
+      name: String(request.name ?? "Saved"),
+      driver: String(request.driver ?? "postgres"),
+      host: String(request.host ?? "localhost"),
+      port: Number(request.port ?? 5432),
+      databaseName: String(request.databaseName ?? "postgres"),
+      username: String(request.username ?? "dev"),
+      sslMode: String(request.sslMode ?? ""),
+      createdAt: "2026-03-22T00:00:00Z",
+      updatedAt: "2026-03-22T00:00:00Z",
+      hasSecret: false,
+    }),
+  TestConnection: (request: Record<string, unknown>) => {
+    serviceState.testRequests.push(request);
+    return Promise.resolve({ message: "Connection test succeeded." });
   },
+  OpenConnection: (request: Record<string, unknown>) => {
+    serviceState.openRequests.push(request);
+    return Promise.resolve({ connectionId: "conn-1", name: "Primary DB" });
+  },
+  ToggleFavorite: () =>
+    Promise.resolve({
+      connectionId: "conn-saved",
+      name: "Saved",
+      driver: "postgres",
+      host: "localhost",
+      port: 5432,
+      databaseName: "postgres",
+      username: "dev",
+      sslMode: "",
+      createdAt: "2026-03-22T00:00:00Z",
+      updatedAt: "2026-03-22T00:00:00Z",
+      hasSecret: false,
+    }),
 }));
 
 const { ConnectionFormDialog } = await import("./ConnectionFormDialog");
@@ -57,6 +83,8 @@ describe("ConnectionFormDialog", () => {
   let rendered: Awaited<ReturnType<typeof renderApp>> | null = null;
 
   beforeEach(() => {
+    serviceState.browseRequests = [];
+    serviceState.browseResponse = { path: "/tmp/selected.db", cancelled: false };
     serviceState.testRequests = [];
     serviceState.openRequests = [];
     env = createDOMEnvironment();

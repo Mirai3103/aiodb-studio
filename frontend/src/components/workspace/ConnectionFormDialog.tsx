@@ -1,10 +1,15 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { OpenConnection, SaveConnection, TestConnection } from "../../../bindings/github.com/Mirai3103/aiodb-studio/connectionservice.js";
+import {
+  BrowseSQLiteFile,
+  OpenConnection,
+  SaveConnection,
+  TestConnection,
+} from "../../../bindings/github.com/Mirai3103/aiodb-studio/connectionservice.ts";
 import {
   OpenConnectionRequest,
   SaveConnectionRequest,
   TestConnectionRequest,
-} from "../../../bindings/github.com/Mirai3103/aiodb-studio/internal/connections/models.js";
+} from "../../../bindings/github.com/Mirai3103/aiodb-studio/internal/connections/models.ts";
 import { Button } from "@/components/ui/button";
 import { FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -22,6 +27,7 @@ import {
   firstFieldError,
   initialForm,
   mapBackendError,
+  selectedSQLitePath,
   type ConnectionDTO,
   type ConnectionDriver,
   type FormErrors,
@@ -54,6 +60,7 @@ export function ConnectionFormDialog({
   const [isSaving, setIsSaving] = useState(false);
   const [isTesting, setIsTesting] = useState(false);
   const [isConnecting, setIsConnecting] = useState(false);
+  const [isBrowsingSQLite, setIsBrowsingSQLite] = useState(false);
   const [testMessage, setTestMessage] = useState<string | null>(null);
   const [testTone, setTestTone] = useState<"idle" | "success" | "failed">("idle");
   const dialogRef = useRef<HTMLDivElement | null>(null);
@@ -128,6 +135,23 @@ export function ConnectionFormDialog({
     return nextErrors;
   };
 
+  const onBrowseSQLite = async () => {
+    setIsBrowsingSQLite(true);
+    try {
+      const result = await BrowseSQLiteFile(form.databaseName);
+      const nextPath = selectedSQLitePath(result);
+      if (nextPath) {
+        setField("databaseName", nextPath);
+      }
+    } catch (error) {
+      const message =
+        error instanceof Error ? error.message : "Unable to browse for a SQLite database file.";
+      setErrors((prev) => ({ ...prev, form: message }));
+    } finally {
+      setIsBrowsingSQLite(false);
+    }
+  };
+
   const focusFirstError = (nextErrors: FormErrors) => {
     const firstError = firstFieldError(nextErrors);
     if (!firstError) return;
@@ -147,20 +171,21 @@ export function ConnectionFormDialog({
       return;
     }
 
+    const portValue = Number.parseInt(form.port, 10);
     setIsSaving(true);
     try {
-      const request = new SaveConnectionRequest({
+      const request: SaveConnectionRequest = {
         connectionId: mode === "edit" && initialConnection ? initialConnection.connectionId : "",
         name: form.name.trim(),
         driver: form.driver,
         host: form.driver === "sqlite" ? "" : form.host.trim(),
-        port: form.driver === "sqlite" ? 0 : Number.parseInt(form.port, 10),
+        port: form.driver === "sqlite" ? 0 : (Number.isNaN(portValue) ? 0 : portValue),
         databaseName: form.databaseName.trim(),
         username: form.driver === "sqlite" ? "" : form.username.trim(),
         sslMode: form.sslMode.trim(),
         password: form.password,
         rememberSecret: form.rememberSecret && form.driver !== "sqlite",
-      });
+      };
       const saved = (await SaveConnection(request)) as ConnectionDTO;
       onSaved(saved);
       onOpenChange(false);
@@ -182,19 +207,20 @@ export function ConnectionFormDialog({
     }
 
     setIsTesting(true);
+    const portValue = Number.parseInt(form.port, 10);
     setTestMessage(null);
     setTestTone("idle");
     try {
-      const request = new TestConnectionRequest({
+      const request: TestConnectionRequest = {
         connectionId: mode === "edit" && initialConnection ? initialConnection.connectionId : "",
         driver: form.driver,
         host: form.driver === "sqlite" ? "" : form.host.trim(),
-        port: form.driver === "sqlite" ? 0 : Number.parseInt(form.port, 10),
+        port: form.driver === "sqlite" ? 0 : (Number.isNaN(portValue) ? 0 : portValue),
         databaseName: form.databaseName.trim(),
         username: form.driver === "sqlite" ? "" : form.username.trim(),
         sslMode: form.sslMode.trim(),
         password: form.password,
-      });
+      };
 
       const result = await TestConnection(request);
       setTestMessage(result.message || "Connection test succeeded.");
@@ -258,9 +284,13 @@ export function ConnectionFormDialog({
               {isEdit ? "Edit Connection" : "Create Connection"}
             </h2>
             <p className="mt-1 text-sm text-slate-400">
-              {isEdit
-                ? "Update a saved connection without leaving the workspace."
-                : "Add PostgreSQL, MySQL, or SQLite without leaving the workspace."}
+              {isSqlite
+                ? isEdit
+                  ? "Update a saved SQLite file path without leaving the workspace."
+                  : "Choose a local SQLite database file without leaving the workspace."
+                : isEdit
+                  ? "Update a saved connection without leaving the workspace."
+                  : "Add PostgreSQL, MySQL, or SQLite without leaving the workspace."}
             </p>
           </div>
           <Button
@@ -343,14 +373,31 @@ export function ConnectionFormDialog({
             <FieldLabel htmlFor="connection-database">
               {isSqlite ? "SQLite File Path" : "Database Name"}
             </FieldLabel>
-            <Input
-              id="connection-database"
-              value={form.databaseName}
-              onChange={(event) => setField("databaseName", event.target.value)}
-              aria-invalid={Boolean(errors.databaseName)}
-              aria-describedby={errors.databaseName ? "connection-database-error" : undefined}
-              placeholder={isSqlite ? "/path/to/database.db" : "postgres"}
-            />
+            <div className="flex gap-2">
+              <Input
+                id="connection-database"
+                value={form.databaseName}
+                onChange={(event) => setField("databaseName", event.target.value)}
+                aria-invalid={Boolean(errors.databaseName)}
+                aria-describedby={errors.databaseName ? "connection-database-error" : undefined}
+                placeholder={isSqlite ? "/path/to/database.db" : "postgres"}
+              />
+              {isSqlite ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={onBrowseSQLite}
+                  disabled={isSaving || isTesting || isConnecting || isBrowsingSQLite}
+                >
+                  {isBrowsingSQLite ? "Browsing..." : "Browse..."}
+                </Button>
+              ) : null}
+            </div>
+            {isSqlite ? (
+              <p className="text-xs text-slate-400">
+                Choose an existing local SQLite file or paste its path directly.
+              </p>
+            ) : null}
             <FieldError id="connection-database-error">{errors.databaseName}</FieldError>
           </div>
 
@@ -424,7 +471,7 @@ export function ConnectionFormDialog({
               type="button"
               variant="outline"
               onClick={onTestConnection}
-              disabled={isSaving || isTesting || isConnecting}
+              disabled={isSaving || isTesting || isConnecting || isBrowsingSQLite}
             >
               {isTesting ? "Testing..." : "Test Connection"}
             </Button>
@@ -432,7 +479,7 @@ export function ConnectionFormDialog({
               <Button
                 type="button"
                 variant="secondary"
-                disabled={isSaving || isTesting || isConnecting || testTone !== "success"}
+                disabled={isSaving || isTesting || isConnecting || isBrowsingSQLite || testTone !== "success"}
                 onClick={async () => {
                   const nextErrors = runValidation();
                   if (Object.keys(nextErrors).length > 0) {
@@ -442,19 +489,19 @@ export function ConnectionFormDialog({
 
                   setIsConnecting(true);
                   try {
-                    const result = await OpenConnection(
-                      new OpenConnectionRequest({
-                        connectionId: mode === "edit" && initialConnection ? initialConnection.connectionId : "",
-                        name: form.name.trim(),
-                        driver: form.driver,
-                        host: form.driver === "sqlite" ? "" : form.host.trim(),
-                        port: form.driver === "sqlite" ? 0 : Number.parseInt(form.port, 10),
-                        databaseName: form.databaseName.trim(),
-                        username: form.driver === "sqlite" ? "" : form.username.trim(),
-                        sslMode: form.sslMode.trim(),
-                        password: form.password,
-                      }),
-                    );
+                    const portValue = Number.parseInt(form.port, 10);
+                    const request: OpenConnectionRequest = {
+                      connectionId: mode === "edit" && initialConnection ? initialConnection.connectionId : "",
+                      name: form.name.trim(),
+                      driver: form.driver,
+                      host: form.driver === "sqlite" ? "" : form.host.trim(),
+                      port: form.driver === "sqlite" ? 0 : (Number.isNaN(portValue) ? 0 : portValue),
+                      databaseName: form.databaseName.trim(),
+                      username: form.driver === "sqlite" ? "" : form.username.trim(),
+                      sslMode: form.sslMode.trim(),
+                      password: form.password,
+                    };
+                    const result = await OpenConnection(request);
                     onConnected({
                       connectionId: result.connectionId,
                       name: result.name || form.name.trim() || form.databaseName.trim(),
@@ -472,7 +519,7 @@ export function ConnectionFormDialog({
                 {isConnecting ? "Opening..." : "Open Connection"}
               </Button>
             ) : null}
-            <Button type="submit" disabled={isSaving || isTesting || isConnecting}>
+            <Button type="submit" disabled={isSaving || isTesting || isConnecting || isBrowsingSQLite}>
               {isSaving ? "Saving..." : isEdit ? "Save Changes" : "Save Connection"}
             </Button>
           </div>

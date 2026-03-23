@@ -1,12 +1,16 @@
 import { describe, expect, it } from "bun:test";
 import {
+  selectedSQLitePath,
   buildEditFormState,
   canOpenConnectionDirectly,
   defaultPort,
+  favoriteConnections,
   findConnectionByID,
   initialForm,
   mapBackendError,
+  recentConnections,
   removeConnectionFromList,
+  sortConnectionsForWorkspace,
   upsertConnectionList,
   validateForm,
 } from "./connection-form-logic";
@@ -55,6 +59,12 @@ describe("connection-form-logic", () => {
     expect(Object.keys(valid)).toHaveLength(0);
   });
 
+  it("returns a browsed SQLite path only for a real file selection", () => {
+    expect(selectedSQLitePath({ path: "/tmp/local.db", cancelled: false })).toBe("/tmp/local.db");
+    expect(selectedSQLitePath({ path: "   ", cancelled: false })).toBeNull();
+    expect(selectedSQLitePath({ path: "/tmp/local.db", cancelled: true })).toBeNull();
+  });
+
   it("maps backend errors to inline fields", () => {
     expect(mapBackendError("invalid connection: host is required").host).toBe("Host is required.");
     expect(mapBackendError("invalid connection: unsupported driver").driver).toBe("Database type is invalid.");
@@ -100,6 +110,7 @@ describe("connection-form-logic", () => {
       driver: "mysql",
       host: "127.0.0.1",
       databaseName: "db2",
+      updatedAt: "2026-03-23T11:00:00Z",
     };
     const next = upsertConnectionList(initial, newItem);
 
@@ -155,6 +166,71 @@ describe("connection-form-logic", () => {
     expect(canOpenConnectionDirectly({ driver: "sqlite", hasSecret: false })).toBe(true);
     expect(canOpenConnectionDirectly({ driver: "postgres", hasSecret: true })).toBe(true);
     expect(canOpenConnectionDirectly({ driver: "mysql", hasSecret: false })).toBe(false);
+  });
+
+  it("sorts favorites ahead of other connections and orders recents deterministically", () => {
+    const sorted = sortConnectionsForWorkspace([
+      {
+        connectionId: "conn-3",
+        name: "Never Used",
+        driver: "postgres",
+        host: "localhost",
+        databaseName: "archive",
+        updatedAt: "2026-03-23T07:00:00Z",
+      },
+      {
+        connectionId: "conn-2",
+        name: "Recent Standard",
+        driver: "postgres",
+        host: "localhost",
+        databaseName: "analytics",
+        lastUsedAt: "2026-03-23T09:00:00Z",
+        updatedAt: "2026-03-23T09:00:00Z",
+      },
+      {
+        connectionId: "conn-1",
+        name: "Favorite DB",
+        driver: "postgres",
+        host: "localhost",
+        databaseName: "postgres",
+        favorite: true,
+        updatedAt: "2026-03-23T08:00:00Z",
+      },
+    ]);
+
+    expect(sorted.map((item) => item.connectionId)).toEqual(["conn-1", "conn-2", "conn-3"]);
+  });
+
+  it("derives favorite and recent quick-access lists from saved metadata", () => {
+    const connections = [
+      {
+        connectionId: "conn-1",
+        name: "Favorite DB",
+        driver: "postgres",
+        host: "localhost",
+        databaseName: "postgres",
+        favorite: true,
+        lastUsedAt: "2026-03-23T09:00:00Z",
+      },
+      {
+        connectionId: "conn-2",
+        name: "Recent DB",
+        driver: "postgres",
+        host: "localhost",
+        databaseName: "analytics",
+        lastUsedAt: "2026-03-23T08:00:00Z",
+      },
+      {
+        connectionId: "conn-3",
+        name: "Dormant DB",
+        driver: "postgres",
+        host: "localhost",
+        databaseName: "archive",
+      },
+    ];
+
+    expect(favoriteConnections(connections).map((item) => item.connectionId)).toEqual(["conn-1"]);
+    expect(recentConnections(connections).map((item) => item.connectionId)).toEqual(["conn-1", "conn-2"]);
   });
 
   it("provides engine default ports", () => {

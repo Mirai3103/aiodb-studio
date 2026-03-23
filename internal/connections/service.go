@@ -6,7 +6,9 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"sort"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/Mirai3103/aiodb-studio/internal/secrets"
@@ -26,6 +28,7 @@ type Service struct {
 	repo    Repository
 	secrets SecretStore
 	tester  ConnectionTester
+	mu      sync.Mutex
 }
 
 func NewService(repo Repository, secretStore SecretStore) *Service {
@@ -75,6 +78,9 @@ func (s *Service) save(ctx context.Context, input SaveConnectionInput) (Connecti
 		return ConnectionMetadata{}, fmt.Errorf("%w: password is required when rememberSecret is true", ErrInvalidConnection)
 	}
 
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
 	now := time.Now().UTC().Truncate(time.Second)
 	if input.ConnectionID == "" {
 		id, err := randomID("conn")
@@ -113,6 +119,8 @@ func (s *Service) save(ctx context.Context, input SaveConnectionInput) (Connecti
 	existing, err := s.repo.GetByID(ctx, metadata.ConnectionID)
 	if err == nil {
 		metadata.CreatedAt = existing.CreatedAt
+		metadata.Favorite = existing.Favorite
+		metadata.LastUsedAt = existing.LastUsedAt
 		// Ensure UpdatedAt always moves forward even in rapid successive updates.
 		// RFC3339 resolution used in repository is 1s, so we must add at least 1s.
 		if !now.After(existing.UpdatedAt) {
@@ -152,11 +160,47 @@ func (s *Service) ListConnections(ctx context.Context) ([]ConnectionDTO, error) 
 	if err != nil {
 		return nil, err
 	}
+	sort.SliceStable(metadata, func(i, j int) bool {
+		return compareConnections(metadata[i], metadata[j]) < 0
+	})
 	results := make([]ConnectionDTO, 0, len(metadata))
 	for _, entry := range metadata {
 		results = append(results, toDTO(entry))
 	}
 	return results, nil
+}
+
+func (s *Service) ToggleFavorite(ctx context.Context, req UpdateFavoriteRequest) (ConnectionDTO, error) {
+	connectionID := strings.TrimSpace(req.ConnectionID)
+	if connectionID == "" {
+		return ConnectionDTO{}, fmt.Errorf("%w: connection id is required", ErrInvalidConnection)
+	}
+
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	metadata, err := s.repo.GetByID(ctx, connectionID)
+	if err != nil {
+		return ConnectionDTO{}, err
+	}
+
+	if metadata.Favorite == req.Favorite {
+		return toDTO(metadata), nil
+	}
+
+	metadata.Favorite = req.Favorite
+	now := time.Now().UTC().Truncate(time.Second)
+	if !now.After(metadata.UpdatedAt) {
+		metadata.UpdatedAt = metadata.UpdatedAt.Add(time.Second)
+	} else {
+		metadata.UpdatedAt = now
+	}
+
+	if err := s.repo.Save(ctx, metadata); err != nil {
+		return ConnectionDTO{}, fmt.Errorf("persist favorite state: %w", err)
+	}
+
+	return toDTO(metadata), nil
 }
 
 func (s *Service) ResolveSecret(ctx context.Context, connectionID string) (string, error) {
@@ -257,6 +301,9 @@ func (s *Service) OpenConnection(ctx context.Context, req OpenConnectionRequest)
 		}, nil
 	}
 
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
 	metadata, err := s.repo.GetByID(ctx, connectionID)
 	if err != nil {
 		return OpenConnectionResultDTO{}, err
@@ -338,6 +385,60 @@ func validateInput(input SaveConnectionInput) error {
 	}
 
 	return nil
+}
+
+func compareConnections(left ConnectionMetadata, right ConnectionMetadata) int {
+	if left.Favorite != right.Favorite {
+		if left.Favorite {
+			return -1
+		}
+		return 1
+	}
+
+	if left.LastUsedAt != nil && right.LastUsedAt != nil {
+		if !left.LastUsedAt.Equal(*right.LastUsedAt) {
+			if left.LastUsedAt.After(*right.LastUsedAt) {
+				return -1
+			}
+			return 1
+		}
+	} else if left.LastUsedAt != nil || right.LastUsedAt != nil {
+		if left.LastUsedAt != nil {
+			return -1
+		}
+		return 1
+	}
+
+	if !left.UpdatedAt.Equal(right.UpdatedAt) {
+		if left.UpdatedAt.After(right.UpdatedAt) {
+			return -1
+		}
+		return 1
+	}
+
+	if !left.CreatedAt.Equal(right.CreatedAt) {
+		if left.CreatedAt.After(right.CreatedAt) {
+			return -1
+		}
+		return 1
+	}
+
+	leftName := strings.ToLower(strings.TrimSpace(left.Name))
+	rightName := strings.ToLower(strings.TrimSpace(right.Name))
+	if leftName != rightName {
+		if leftName < rightName {
+			return -1
+		}
+		return 1
+	}
+
+	if left.ConnectionID < right.ConnectionID {
+		return -1
+	}
+	if left.ConnectionID > right.ConnectionID {
+		return 1
+	}
+	return 0
 }
 
 func (s *Service) resolveRuntimeInput(ctx context.Context, req TestConnectionRequest) (RuntimeConnectionInput, error) {

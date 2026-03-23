@@ -57,6 +57,11 @@ type OpenConnectionResultDTO struct {
 	OpenedAt     string `json:"openedAt"`
 }
 
+type UpdateFavoriteRequest struct {
+	ConnectionID string `json:"connectionId"`
+	Favorite     bool   `json:"favorite"`
+}
+
 type ConnectionDTO struct {
 	ConnectionID string `json:"connectionId"`
 	Name         string `json:"name"`

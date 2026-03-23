@@ -23,6 +23,10 @@ export type ConnectionDTO = {
   databaseName: string;
   username?: string;
   sslMode?: string;
+  favorite?: boolean;
+  lastUsedAt?: string;
+  createdAt?: string;
+  updatedAt?: string;
   hasSecret?: boolean;
 };
 
@@ -42,6 +46,11 @@ export type OpenConnectionResultDTO = {
   active: boolean;
   message: string;
   openedAt: string;
+};
+
+export type SQLiteBrowseResult = {
+  path: string;
+  cancelled: boolean;
 };
 
 export const initialForm: FormState = {
@@ -102,6 +111,14 @@ export function validateForm(form: FormState): FormErrors {
   return errors;
 }
 
+export function selectedSQLitePath(result: SQLiteBrowseResult): string | null {
+  const nextPath = result.path.trim();
+  if (result.cancelled || nextPath === "") {
+    return null;
+  }
+  return nextPath;
+}
+
 export function mapBackendError(message: string): FormErrors {
   const lower = message.toLowerCase();
   // Match based on specific backend error substrings from service.go
@@ -152,7 +169,8 @@ export function upsertConnectionList(
   current: ConnectionDTO[],
   next: ConnectionDTO
 ): ConnectionDTO[] {
-  return [next, ...current.filter((item) => item.connectionId !== next.connectionId)];
+  const updated = [next, ...current.filter((item) => item.connectionId !== next.connectionId)];
+  return sortConnectionsForWorkspace(updated);
 }
 
 export function removeConnectionFromList(current: ConnectionDTO[], connectionId: string): ConnectionDTO[] {
@@ -165,6 +183,21 @@ export function findConnectionByID(current: ConnectionDTO[], connectionID: strin
 
 export function canOpenConnectionDirectly(connection: Pick<ConnectionDTO, "driver" | "hasSecret">): boolean {
   return connection.driver === "sqlite" || Boolean(connection.hasSecret);
+}
+
+export function sortConnectionsForWorkspace(current: ConnectionDTO[]): ConnectionDTO[] {
+  return [...current].sort(compareConnectionsForWorkspace);
+}
+
+export function favoriteConnections(current: ConnectionDTO[]): ConnectionDTO[] {
+  return sortConnectionsForWorkspace(current).filter((item) => Boolean(item.favorite));
+}
+
+export function recentConnections(current: ConnectionDTO[], limit = 5): ConnectionDTO[] {
+  return [...current]
+    .filter((item) => Boolean(item.lastUsedAt))
+    .sort((left, right) => compareRecentActivity(left.lastUsedAt, right.lastUsedAt))
+    .slice(0, limit);
 }
 
 export function buildEditFormState(connection: ConnectionDTO): FormState {
@@ -188,4 +221,62 @@ function normalizeDriver(driver: string): ConnectionDriver {
   if (value === "postgres" || value === "postgresql") return "postgres";
   if (value === "mysql" || value === "sqlite") return value;
   return "postgres";
+}
+
+function compareConnectionsForWorkspace(left: ConnectionDTO, right: ConnectionDTO): number {
+  const leftFavorite = !!left.favorite;
+  const rightFavorite = !!right.favorite;
+  if (leftFavorite !== rightFavorite) {
+    return leftFavorite ? -1 : 1;
+  }
+
+  const recentComparison = compareRecentActivity(left.lastUsedAt, right.lastUsedAt);
+  if (recentComparison !== 0) {
+    return recentComparison;
+  }
+
+  const leftUpdated = parseTimestamp(left.updatedAt);
+  const rightUpdated = parseTimestamp(right.updatedAt);
+  if (leftUpdated !== rightUpdated) {
+    return rightUpdated - leftUpdated;
+  }
+
+  const leftCreated = parseTimestamp(left.createdAt);
+  const rightCreated = parseTimestamp(right.createdAt);
+  if (leftCreated !== rightCreated) {
+    return rightCreated - leftCreated;
+  }
+
+  const leftName = (left.name || "").toLowerCase();
+  const rightName = (right.name || "").toLowerCase();
+  if (leftName < rightName) return -1;
+  if (leftName > rightName) return 1;
+
+  return left.connectionId.localeCompare(right.connectionId);
+}
+
+function compareRecentActivity(left?: string, right?: string): number {
+  const leftTime = parseTimestamp(left);
+  const rightTime = parseTimestamp(right);
+
+  const leftHasValue = leftTime > 0;
+  const rightHasValue = rightTime > 0;
+  if (leftHasValue !== rightHasValue) {
+    return leftHasValue ? -1 : 1;
+  }
+  if (leftTime !== rightTime) {
+    return rightTime - leftTime;
+  }
+  return 0;
+}
+
+function parseTimestamp(value?: string): number {
+  if (!value) return 0;
+  const parsed = Date.parse(value);
+  if (Number.isNaN(parsed)) {
+    // Fallback for some potentially malformed RFC3339 if necessary,
+    // but Date.parse is generally good for standard ISO/RFC3339.
+    return 0;
+  }
+  return parsed;
 }
