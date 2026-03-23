@@ -100,8 +100,13 @@ export function validateForm(form: FormState): FormErrors {
     }
   }
 
-  if (form.driver === "sqlite" && !form.databaseName.trim()) {
-    errors.databaseName = "SQLite file path is required.";
+  if (form.driver === "sqlite") {
+    const cleanPath = form.databaseName.trim();
+    if (!cleanPath) {
+      errors.databaseName = "SQLite file path is required.";
+    } else if (cleanPath === "." || cleanPath === "/" || cleanPath === "\\") {
+      errors.databaseName = "Invalid SQLite database path.";
+    }
   }
 
   if (form.rememberSecret && form.password.trim() === "" && form.driver !== "sqlite") {

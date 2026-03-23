@@ -148,6 +148,9 @@ func (s *Service) save(ctx context.Context, input SaveConnectionInput) (Connecti
 }
 
 func (s *Service) GetConnection(ctx context.Context, connectionID string) (ConnectionDTO, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
 	metadata, err := s.repo.GetByID(ctx, strings.TrimSpace(connectionID))
 	if err != nil {
 		return ConnectionDTO{}, err
@@ -156,6 +159,9 @@ func (s *Service) GetConnection(ctx context.Context, connectionID string) (Conne
 }
 
 func (s *Service) ListConnections(ctx context.Context) ([]ConnectionDTO, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
 	metadata, err := s.repo.List(ctx)
 	if err != nil {
 		return nil, err
@@ -204,6 +210,9 @@ func (s *Service) ToggleFavorite(ctx context.Context, req UpdateFavoriteRequest)
 }
 
 func (s *Service) ResolveSecret(ctx context.Context, connectionID string) (string, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
 	metadata, err := s.repo.GetByID(ctx, strings.TrimSpace(connectionID))
 	if err != nil {
 		return "", err
@@ -224,6 +233,9 @@ func (s *Service) DeleteConnection(ctx context.Context, connectionID string) err
 	if id == "" {
 		return fmt.Errorf("%w: connection id is required", ErrInvalidConnection)
 	}
+
+	s.mu.Lock()
+	defer s.mu.Unlock()
 
 	metadata, err := s.repo.GetByID(ctx, id)
 	if err != nil {

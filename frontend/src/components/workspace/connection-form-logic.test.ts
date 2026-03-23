@@ -59,6 +59,15 @@ describe("connection-form-logic", () => {
     expect(Object.keys(valid)).toHaveLength(0);
   });
 
+  it("rejects invalid SQLite directory placeholders", () => {
+    const form = { ...initialForm, driver: "sqlite" as const, databaseName: "." };
+    const errors = validateForm(form);
+    expect(errors.databaseName).toBe("Invalid SQLite database path.");
+
+    const formSlash = { ...form, databaseName: "/" };
+    expect(validateForm(formSlash).databaseName).toBe("Invalid SQLite database path.");
+  });
+
   it("returns a browsed SQLite path only for a real file selection", () => {
     expect(selectedSQLitePath({ path: "/tmp/local.db", cancelled: false })).toBe("/tmp/local.db");
     expect(selectedSQLitePath({ path: "   ", cancelled: false })).toBeNull();

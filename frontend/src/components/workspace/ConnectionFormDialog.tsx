@@ -92,7 +92,9 @@ export function ConnectionFormDialog({
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         event.preventDefault();
-        onOpenChange(false);
+        if (!isSaving && !isConnecting && !isTesting && !isBrowsingSQLite) {
+          onOpenChange(false);
+        }
         return;
       }
 
@@ -266,7 +268,13 @@ export function ConnectionFormDialog({
       className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-sm"
       aria-hidden={false}
       onMouseDown={(event) => {
-        if (event.target === event.currentTarget && !isSaving && !isConnecting) {
+        if (
+          event.target === event.currentTarget &&
+          !isSaving &&
+          !isConnecting &&
+          !isTesting &&
+          !isBrowsingSQLite
+        ) {
           onOpenChange(false);
         }
       }}

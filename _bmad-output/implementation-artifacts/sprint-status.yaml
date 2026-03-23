@@ -35,7 +35,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 
 generated: 2026-03-21 22:02:23 +0700
-last_updated: 2026-03-23 10:36:17 +0700
+last_updated: 2026-03-23 11:30:00 +0700
 project: aiodb-studio
 project_key: NOKEY
 tracking_system: file-system
@@ -50,7 +50,7 @@ development_status:
   1-5-delete-saved-database-connections: done
   1-6-test-and-open-a-connection-with-clear-feedback: done
   1-7-reopen-favorite-and-recent-connections: done
-  1-8-support-local-sqlite-database-connections: review
+  1-8-support-local-sqlite-database-connections: done
   1-9-prepare-cross-platform-install-and-run-baseline: backlog
   epic-1-retrospective: optional
 

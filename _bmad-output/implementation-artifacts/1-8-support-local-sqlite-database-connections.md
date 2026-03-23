@@ -1,6 +1,6 @@
 # Story 1.8: Support Local SQLite Database Connections
 
-Status: review
+Status: done
 
 <!-- Note: Validation is optional. Run validate-create-story for quality check before dev-story. -->
 
@@ -206,6 +206,11 @@ GPT-5 Codex
 - Extended the existing connection dialog with a SQLite `Browse...` action, local-file-oriented copy, and browse-result handling while preserving the existing in-workspace create/edit/test/open flow.
 - Added backend coverage for picker injection and dialog-directory resolution plus frontend unit/DOM coverage for browse-path normalization and no-regression workspace behavior.
 - Regenerated Wails TypeScript bindings and passed the required Go and Bun validation commands.
+- Addressed code review patches:
+    - Secured all Service methods with mutex locks for thread safety.
+    - Synchronized frontend/backend SQLite path validation (rejected directory placeholders).
+    - Prevented dialog dismissal during asynchronous operations (browse, test, save).
+    - Added comprehensive unit tests for SQLite validation and form state initialization.
 
 ### File List
 
@@ -225,3 +230,5 @@ GPT-5 Codex
 ### Change Log
 
 - 2026-03-23: Implemented Story 1.8 SQLite desktop file-picker flow, regenerated Wails bindings, added backend/frontend regression coverage, and advanced the story to `review`.
+- 2026-03-23: Addressed code review patches: Secured all Service methods with mutex locks, synchronized SQLite path validation, prevented dialog dismissal during async operations, and added unit tests.
+- 2026-03-23: Story marked as `done`.
